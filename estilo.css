@@ -50,3 +50,56 @@ footer{background:var(--charcoal);border-top:1px solid var(--dark-border);paddin
 .regioes-links a{display:block;padding:16px 18px;border-radius:14px;background:#161616;border:1px solid rgba(255,255,255,.08);color:#fff;text-decoration:none;font-weight:600}
 .regioes-links a:hover{border-color:#D4A843}
 .regioes-links a span{display:block;font-weight:400;font-size:.9rem;color:#9a9a9a;margin-top:4px}
+/* ---- landing sazonal (Natal e Réveillon) ---- */
+.lp-hero{position:relative;padding:72px 0 80px;background:radial-gradient(1200px 500px at 85% 0%,rgba(212,160,23,.16),transparent 60%),linear-gradient(180deg,#121212,#0B0B0B);border-bottom:1px solid rgba(255,255,255,.06);overflow:hidden}
+.lp-hero .container{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
+.lp-tag{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);border:1px solid rgba(212,160,23,.45);border-radius:999px;padding:6px 14px;margin:18px 0 18px}
+.lp-hero h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.8rem,6.2vw,5rem);line-height:.95;letter-spacing:1px;color:#fff;margin:0 0 20px}
+.lp-hero .lp-sub{font-size:1.15rem;line-height:1.6;color:#c9c9c9;max-width:520px;margin-bottom:30px}
+.lp-acoes{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.lp-link{color:#e6e6e6;text-decoration:none;font-weight:600;border-bottom:1px solid rgba(212,160,23,.6);padding-bottom:2px}
+.lp-link:hover{color:var(--gold)}
+.lp-selos{display:flex;flex-wrap:wrap;gap:22px;margin-top:34px;padding-top:26px;border-top:1px solid rgba(255,255,255,.08)}
+.lp-selos div{font-size:.9rem;color:#9a9a9a;line-height:1.3}.lp-selos strong{display:block;font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:1px;color:#fff;font-weight:400}
+.lp-hero .container>*,.lp-cards>*,.lp-inclui>*,.lp-passos>*,.lp-litros>*{min-width:0}
+.lp-hero h1{overflow-wrap:break-word}
+.lp-foto{position:relative;aspect-ratio:4/5;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55);border:1px solid rgba(212,160,23,.25)}
+.lp-foto img{width:100%;height:100%;object-fit:cover;object-position:50% 55%;display:block}
+.lp-sec{padding:84px 0;background:#0D0D0D}.lp-sec.alt{background:#111}
+.lp-sec .section-title{margin-bottom:44px}
+.lp-cards{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.lp-card{background:#161616;border:1px solid rgba(255,255,255,.07);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.lp-card img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+.lp-card-body{padding:28px 28px 30px}
+.lp-card h3{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;letter-spacing:1px;color:#fff;font-weight:400;margin-bottom:10px}
+.lp-card p{color:#bdbdbd;line-height:1.65;margin-bottom:16px}
+.lp-card ul{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+.lp-card li{color:#e2e2e2;font-size:.97rem;padding-left:26px;position:relative}
+.lp-card li:before{content:"";position:absolute;left:0;top:.45em;width:14px;height:8px;border-left:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(-45deg)}
+.lp-inclui{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.lp-inclui div{background:#151515;border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:24px 20px;text-align:center}
+.lp-inclui svg{width:34px;height:34px;color:var(--gold);margin-bottom:12px}
+.lp-inclui strong{display:block;color:#fff;font-size:1.02rem;margin-bottom:4px}.lp-inclui span{color:#9a9a9a;font-size:.9rem}
+.lp-litros{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:900px;margin:0 auto}
+.lp-litros div{text-align:center;padding:30px 18px;border-radius:18px;background:linear-gradient(180deg,#1a1a1a,#141414);border:1px solid rgba(212,160,23,.28)}
+.lp-litros b{display:block;font-family:'Bebas Neue',sans-serif;font-size:2.8rem;font-weight:400;color:var(--gold);line-height:1}
+.lp-litros span{display:block;color:#fff;font-weight:600;margin:6px 0 2px}.lp-litros small{color:#9a9a9a}
+.lp-nota{text-align:center;color:#9a9a9a;font-size:.93rem;margin-top:22px}.lp-nota a{color:var(--gold)}
+.lp-passos{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;counter-reset:passo}
+.lp-passos div{position:relative;padding:30px 24px 26px;border-radius:18px;background:#151515;border:1px solid rgba(255,255,255,.06)}
+.lp-passos div:before{counter-increment:passo;content:"0" counter(passo);font-family:'Bebas Neue',sans-serif;font-size:2.4rem;color:var(--gold);display:block;line-height:1;margin-bottom:10px}
+.lp-passos strong{display:block;color:#fff;font-size:1.08rem;margin-bottom:6px}.lp-passos span{color:#a9a9a9;font-size:.95rem;line-height:1.55}
+.lp-faq{max-width:860px;margin:0 auto}
+.lp-faq details{border-bottom:1px solid rgba(255,255,255,.08);padding:4px 0}
+.lp-faq summary{cursor:pointer;list-style:none;padding:18px 34px 18px 0;color:#fff;font-weight:600;font-size:1.05rem;position:relative}
+.lp-faq summary::-webkit-details-marker{display:none}
+.lp-faq summary:after{content:"+";position:absolute;right:4px;top:12px;font-size:1.6rem;color:var(--gold);font-weight:400}
+.lp-faq details[open] summary:after{content:"–"}
+.lp-faq details p{color:#bdbdbd;line-height:1.7;padding:0 0 18px}
+.lp-final{padding:90px 0;text-align:center;background:radial-gradient(700px 300px at 50% 0%,rgba(212,160,23,.18),transparent 70%),#0B0B0B;border-top:1px solid rgba(212,160,23,.2)}
+.lp-final h2{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.4rem,5vw,3.6rem);letter-spacing:1px;color:#fff;font-weight:400;line-height:1;margin-bottom:14px}
+.lp-final p{color:#bdbdbd;margin:0 auto 28px;max-width:560px;line-height:1.6}
+.lp-final small{display:block;color:#8a8a8a;margin-top:18px;font-size:.88rem}
+.lp-regioes{padding:50px 0 70px;background:#0D0D0D}.lp-regioes h2{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:1px;color:#fff;font-weight:400}
+@media(max-width:1024px){.lp-hero .container{grid-template-columns:1fr;gap:36px}.lp-foto{aspect-ratio:16/11;max-width:640px}.lp-inclui{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.lp-hero{padding:36px 0 56px}.lp-cards,.lp-passos{grid-template-columns:1fr}.lp-litros{gap:10px}.lp-litros div{padding:20px 6px}.lp-litros b{font-size:2.1rem}.lp-litros span{font-size:.85rem}.lp-litros small{font-size:.78rem}.lp-sec{padding:60px 0}.lp-card-body{padding:22px}.lp-acoes .btn-primary{width:100%;justify-content:center}.lp-selos{gap:16px}.lp-inclui div{padding:20px 14px}}
