@@ -1,4 +1,12 @@
 {
   "buildCommand": "",
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "sacramento-beer-truck.vercel.app" }],
+      "destination": "https://www.choppbh.com.br/:path*",
+      "permanent": true
+    }
+  ]
 }
