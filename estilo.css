@@ -49,6 +49,7 @@ footer{background:var(--charcoal);border-top:1px solid var(--dark-border);paddin
 .artigo p,.artigo li{color:#cfcfcf;line-height:1.75;font-size:1.03rem}
 .artigo ul{padding-left:22px;margin:10px 0 18px}
 .artigo a{color:#D4A843}
+.artigo a.btn-primary{color:#fff}
 .bairros{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0!important;margin:16px 0 24px!important}
 .bairros li{background:#1a1a1a;border:1px solid rgba(212,168,67,.35);border-radius:999px;padding:6px 14px;font-size:.95rem;color:#eee}
 .faq-item{border-bottom:1px solid rgba(255,255,255,.08);padding:18px 0}
