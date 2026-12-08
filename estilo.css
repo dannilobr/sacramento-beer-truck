@@ -113,3 +113,7 @@ footer{background:var(--charcoal);border-top:1px solid var(--dark-border);paddin
 .lp-regioes{padding:50px 0 70px;background:#0D0D0D}.lp-regioes h2{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:1px;color:#fff;font-weight:400}
 @media(max-width:1024px){.lp-hero .container{grid-template-columns:1fr;gap:36px}.lp-foto{aspect-ratio:16/11;max-width:640px}.lp-inclui{grid-template-columns:1fr 1fr}}
 @media(max-width:720px){.lp-hero{padding:36px 0 56px}.lp-hero h1{font-size:clamp(2rem,9.5vw,3.5rem)}.lp-cards,.lp-passos{grid-template-columns:1fr}.lp-litros{gap:10px}.lp-litros div{padding:20px 6px}.lp-litros b{font-size:2.1rem}.lp-litros span{font-size:.85rem}.lp-litros small{font-size:.78rem}.lp-sec{padding:60px 0}.lp-card-body{padding:22px}.lp-acoes .btn-primary{width:100%;justify-content:center}.lp-selos{gap:16px}.lp-inclui div{padding:20px 14px}}
+/* menu do topo em uma linha (inclui Como usar) */
+header nav a{white-space:nowrap}
+@media(max-width:1280px){header nav{gap:18px}}
+@media(max-width:1100px){header nav{gap:13px}}
