@@ -116,4 +116,4 @@ footer{background:var(--charcoal);border-top:1px solid var(--dark-border);paddin
 /* menu do topo em uma linha (inclui Como usar) */
 header nav a{white-space:nowrap}
 @media(max-width:1280px){header nav{gap:18px}}
-@media(max-width:1100px){header nav{gap:13px}}
+@media(max-width:1100px){header nav{gap:13px}header nav a{font-size:13px}}
