@@ -5,7 +5,7 @@
     {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "mail.choppbh.com.br" }],
-      "destination": "https://mail.hostinger.com/",
+      "destination": "https://mail.google.com/",
       "permanent": false
     },
     {
