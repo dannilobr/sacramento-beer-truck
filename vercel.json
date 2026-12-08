@@ -4,6 +4,12 @@
   "redirects": [
     {
       "source": "/:path*",
+      "has": [{ "type": "host", "value": "mail.choppbh.com.br" }],
+      "destination": "https://mail.hostinger.com/",
+      "permanent": false
+    },
+    {
+      "source": "/:path*",
       "has": [{ "type": "host", "value": "sacramento-beer-truck.vercel.app" }],
       "destination": "https://www.choppbh.com.br/:path*",
       "permanent": true
