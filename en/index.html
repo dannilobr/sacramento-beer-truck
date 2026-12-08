@@ -384,5 +384,6 @@ document.getElementById('calc-pessoas').addEventListener('input',calcularChopp);
 function toggleMobileNav(){document.getElementById('mobileNav').classList.toggle('active');document.getElementById('mobileOverlay').classList.toggle('active')}
 const obs=new IntersectionObserver(e=>{e.forEach(en=>{if(en.isIntersecting){en.target.style.opacity='1';en.target.style.transform='translateY(0)'}})},{threshold:.1,rootMargin:'0px 0px -50px 0px'});document.querySelectorAll('.step,.benefit').forEach(el=>{el.style.opacity='0';el.style.transform='translateY(24px)';el.style.transition='opacity .6s ease, transform .6s ease';obs.observe(el)});
 </script>
+<script src="/comum-site.js" defer></script>
 </body>
 </html>
