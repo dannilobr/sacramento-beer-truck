@@ -1,8 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.choppbh.com.br/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.choppbh.com.br/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.choppbh.com.br/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.choppbh.com.br/"/>
+  </url>
+  <url>
+    <loc>https://www.choppbh.com.br/perguntas-frequentes/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.choppbh.com.br/perguntas-frequentes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.choppbh.com.br/en/faq/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.choppbh.com.br/perguntas-frequentes/"/>
+  </url>
+  <url>
+    <loc>https://www.choppbh.com.br/beer-truck-pracas/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.choppbh.com.br/beer-truck-pracas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.choppbh.com.br/en/beer-truck/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.choppbh.com.br/beer-truck-pracas/"/>
   </url>
   <url>
     <loc>https://www.choppbh.com.br/chopp-centro-sul-bh/</loc>
@@ -17,15 +34,28 @@
     <lastmod>2026-11-29</lastmod>
   </url>
   <url>
-    <loc>https://www.choppbh.com.br/perguntas-frequentes/</loc>
-    <lastmod>2026-11-29</lastmod>
-  </url>
-  <url>
-    <loc>https://www.choppbh.com.br/beer-truck-pracas/</loc>
-    <lastmod>2026-11-29</lastmod>
-  </url>
-  <url>
     <loc>https://www.choppbh.com.br/chopp-natal-reveillon/</loc>
     <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://www.choppbh.com.br/en/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.choppbh.com.br/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.choppbh.com.br/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.choppbh.com.br/"/>
+  </url>
+  <url>
+    <loc>https://www.choppbh.com.br/en/faq/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.choppbh.com.br/perguntas-frequentes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.choppbh.com.br/en/faq/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.choppbh.com.br/perguntas-frequentes/"/>
+  </url>
+  <url>
+    <loc>https://www.choppbh.com.br/en/beer-truck/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.choppbh.com.br/beer-truck-pracas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.choppbh.com.br/en/beer-truck/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.choppbh.com.br/beer-truck-pracas/"/>
   </url>
 </urlset>
