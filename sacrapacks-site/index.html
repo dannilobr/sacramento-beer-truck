@@ -49,6 +49,8 @@ footer{background:#121a25;color:#9aa8ba;font-size:14px;padding:22px 0;text-align
 .fm label{display:flex;flex-direction:column;font-weight:600;font-size:15px;color:var(--az);gap:5px}.fm button{font-size:17px;padding:14px;border:0;cursor:pointer}.fm input,.fm select,.fm textarea{font:inherit;font-weight:400;padding:10px 12px;border:1px solid #c3d3e6;border-radius:10px;color:var(--tx)}
 .fm fieldset{border:1px solid #c3d3e6;border-radius:10px;padding:8px 12px}.fm legend{font-weight:600;color:var(--az);font-size:15px}.fm label.rd,.fm label.ck{flex-direction:row;align-items:center;font-weight:400;color:var(--tx)}
 .upbox{background:var(--bg);border:2px dashed #9fc0e0;border-radius:12px;padding:14px 16px}.upbox p{margin:4px 0 8px;color:var(--mu)}.hp{position:absolute;left:-9999px}#st.ok{color:#1f8a4c;font-weight:700}#st.er{color:#c0392b;font-weight:700}
+.pv{position:fixed;inset:0;z-index:50;background:rgba(18,26,37,.96);display:flex;flex-direction:column}.pv[hidden]{display:none}.pvbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;color:#fff;background:#121a25}.pvbar b{font-size:16px}.pvbar span{display:flex;gap:8px;margin-left:auto}
+.pvb{background:#2f6aa6;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}.pvc{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px}.pvc canvas{background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4);max-width:100%;height:auto}.pvl{color:#fff;margin-top:40px}.pvl a{color:#9fd0ff}
 @media(max-width:760px){.nav nav a:not(.btn){display:none}.spec,.vida{grid-template-columns:1fr}.hero{height:120px}section{padding:46px 0}}
 </style></head><body>
 <header><div class="wrap nav"><a href="#topo" aria-label="SACRAPACKS"><img src="img/logo-sk.png" alt="SACRAPACKS"></a>
@@ -57,7 +59,7 @@ footer{background:#121a25;color:#9aa8ba;font-size:14px;padding:22px 0;text-align
 <div class="hero" role="img" aria-label="Logo SACRAPACKS: urso azul e o nome SACRAPACKS"></div>
 <div class="hero2"><div class="wrap"><h1>Embalagens para quem vende <span>chopp e cerveja</span></h1>
 <p>Growlers PET de 1 litro, copos personalizados, tampas com lacre e kegs PET de 30 L, com a marca da sua cervejaria. Belo Horizonte e região, desde 2020.</p>
-<a class="btn" href="https://wa.me/5531997675809?text=Olá!%20Vim%20pelo%20site%20da%20SACRAPACKS%20e%20quero%20um%20orçamento" target="_blank" rel="noopener">Pedir orçamento no WhatsApp</a><a class="btn out" href="materiais/SACRAPACKS_catalogo.pdf" target="_blank">Baixar o catálogo (PDF)</a>
+<a class="btn" href="https://wa.me/5531997675809?text=Olá!%20Vim%20pelo%20site%20da%20SACRAPACKS%20e%20quero%20um%20orçamento" target="_blank" rel="noopener">Pedir orçamento no WhatsApp</a><a class="btn out" href="materiais/SACRAPACKS_catalogo.pdf" data-pdf="Catálogo SACRAPACKS">Ver o catálogo</a>
 <div class="badges"><span>Âmbar, cristal e verde</span><span>Com e sem pescoço</span><span>Liso (sem logo) ou serigrafado (com logo)</span><span>Aguenta 3 bar</span><span>Reciclável</span></div></div></div>
 
 <section id="produtos"><div class="wrap"><h2>Produtos</h2><p class="lead">Tudo o que a sua cervejaria, choperia ou growler station precisa para vender chopp para levar.</p>
@@ -97,8 +99,8 @@ footer{background:#121a25;color:#9aa8ba;font-size:14px;padding:22px 0;text-align
 <section id="como"><div class="wrap"><h2>Como funciona</h2><p class="lead">Simples, do pedido à entrega.</p>
 <div class="steps"><div><h3>Orçamento</h3><p>Diga o produto, a cor e a quantidade pelo WhatsApp ou e-mail.</p></div><div><h3>Arte</h3><p>Mande a sua marca; ajustamos a arte ao frasco ou ao copo e você aprova.</p></div><div><h3>Produção</h3><p>Produzimos o seu lote com o prazo combinado.</p></div><div><h3>Entrega</h3><p>Entregamos em BH e região, ou você retira.</p></div></div></div></section>
 
-<section class="alt" id="materiais"><div class="wrap"><h2>Materiais para baixar</h2><p class="lead">Catálogo e ficha técnica para mandar para a sua equipe.</p>
-<div class="dl"><a href="materiais/SACRAPACKS_catalogo.pdf" target="_blank"><span>PDF</span>Catálogo SACRAPACKS</a><a href="materiais/SACRAPACKS_ficha-tecnica_keg-pet-30l.pdf" target="_blank"><span>PDF</span>Ficha técnica · Keg PET 30 L</a></div></div></section>
+<section class="alt" id="materiais"><div class="wrap"><h2>Catálogo e ficha técnica</h2><p class="lead">Abra aqui mesmo no site, sem baixar. Se quiser, também dá para salvar e mandar para a sua equipe.</p>
+<div class="dl"><a href="materiais/SACRAPACKS_catalogo.pdf" data-pdf="Catálogo SACRAPACKS"><span>VER</span>Catálogo SACRAPACKS</a><a href="materiais/SACRAPACKS_ficha-tecnica_keg-pet-30l.pdf" data-pdf="Ficha técnica · Keg PET 30 L"><span>VER</span>Ficha técnica · Keg PET 30 L</a></div></div></section>
 
 
 <section id="parceiros"><div class="wrap"><h2>Parceiros</h2><p class="lead">Empresas que caminham junto com a SACRAPACKS.</p>
@@ -115,5 +117,18 @@ footer{background:#121a25;color:#9aa8ba;font-size:14px;padding:22px 0;text-align
 <a href="https://www.linkedin.com/company/sacrapacks/" target="_blank" rel="noopener"><b>LinkedIn</b><span>/company/sacrapacks</span></a></div></div></section>
 </main>
 <footer><div class="wrap">© 2020–2026 SACRAPACKS · Belo Horizonte, MG · <a href="mailto:contato@sacrapacks.com.br">contato@sacrapacks.com.br</a> · Parceiros: <a href="https://www.choppbh.com.br/">Chopp BH</a>, <a href="https://www.choppbh.com.br/beer-truck-pracas/">Sacramento Beer Truck</a> e <a href="https://uaibit.com.br/">UaiBit</a></div></footer>
+<div id="pv" class="pv" hidden role="dialog" aria-modal="true" aria-labelledby="pvt"><div class="pvbar"><b id="pvt"></b><span><a id="pvd" class="pvb" download>Baixar</a><button id="pvx" class="pvb" type="button" aria-label="Fechar">Fechar ✕</button></span></div><div id="pvc" class="pvc"><p class="pvl">Carregando…</p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script>
+(function(){var pv=document.getElementById('pv'),pc=document.getElementById('pvc'),pt=document.getElementById('pvt'),pd=document.getElementById('pvd'),last;
+function fecha(){pv.hidden=true;document.body.style.overflow='';pc.innerHTML='';if(last)last.focus()}
+document.getElementById('pvx').onclick=fecha;document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pv.hidden)fecha()});
+document.querySelectorAll('[data-pdf]').forEach(function(a){a.addEventListener('click',async function(e){if(!window.pdfjsLib)return;e.preventDefault();last=a;
+pt.textContent=a.dataset.pdf;pd.href=a.getAttribute('href');pc.innerHTML='<p class="pvl">Carregando…</p>';pv.hidden=false;document.body.style.overflow='hidden';pv.querySelector('#pvx').focus();
+try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+var doc=await pdfjsLib.getDocument(a.getAttribute('href')).promise;pc.innerHTML='';var w=Math.min(pc.clientWidth-24,1000),r=Math.min(window.devicePixelRatio||1,2);
+for(var i=1;i<=doc.numPages;i++){var pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:w/v0.width*r}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=(vp.width/r)+'px';c.setAttribute('aria-label','Página '+i);pc.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}
+catch(x){pc.innerHTML='<p class="pvl">Não foi possível abrir aqui. <a href="'+a.getAttribute('href')+'" target="_blank">Abrir o PDF</a></p>'}})});})();
+</script>
 <a class="wa" href="https://wa.me/5531997675809?text=Olá!%20Vim%20pelo%20site%20da%20SACRAPACKS%20e%20quero%20um%20orçamento" target="_blank" rel="noopener" aria-label="WhatsApp">WhatsApp</a>
 </body></html>
