@@ -50,3 +50,8 @@ textarea{min-height:90px;resize:vertical}
 .escondido{display:none!important}
 .login{max-width:380px;margin:40px auto}.login .bloco{padding:20px}
 .rodape-correcao{margin-top:28px;text-align:center}.rodape-correcao button{background:none;border:0;color:var(--cinza);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer}
+html,body{max-width:100%;overflow-x:hidden}
+main,.bloco,.campo{min-width:0}
+select{max-width:100%;min-width:0;text-overflow:ellipsis}
+input[type=file]{color:var(--cinza);font-size:15px;max-width:100%}
+.topo .quem{white-space:nowrap}
