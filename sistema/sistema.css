@@ -78,3 +78,4 @@ ol.rota li.base{counter-increment:none}ol.rota li.base::before{content:'🏠';ba
 .previa-msg{white-space:pre-wrap;background:#0b1f14;border:1px solid #1f4d33;border-radius:12px 12px 12px 4px;padding:12px;font-size:14px;color:#dff5e6;max-height:34vh;overflow:auto}
 .tel{display:grid;grid-template-columns:auto 64px 64px 1fr;gap:6px;align-items:center}.tel span{color:var(--cinza);font-weight:700}
 .aviso-app{align-items:center;overflow:auto}
+.info.pendente{color:#ffcf7a;font-weight:600}

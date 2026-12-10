@@ -8,6 +8,36 @@
   const SN = [['sim', 'Sim'], ['nao', 'Não']];
   const SNNA = [['sim', 'Sim'], ['nao', 'Não'], ['na', 'Não se aplica']];
 
+  // ---------- Pagamento pendente e consignado (diretor, 10/12; roteiro §3A) ----------
+  const reais = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+  const numOk = v => typeof v === 'number' && Number.isFinite(v);
+  function falta(p) {
+    if (!p || p.pago) return 0;
+    if (numOk(p.valor)) return Math.max(Math.round((p.valor - (numOk(p.recebido) ? p.recebido : 0)) * 100) / 100, 0);
+    return null; // pendente, mas sem valor informado
+  }
+  function textoPendencia(p) {
+    const f = falta(p);
+    if (f === 0) return '';
+    return f == null ? 'Pagamento pendente: valor não informado. Confira com o diretor.'
+      : `Falta receber ${reais(f)}` + (numOk(p.valor) ? ` (recebido ${reais(numOk(p.recebido) ? p.recebido : 0)} de ${reais(p.valor)})` : '');
+  }
+  function textoConsignado(p) {
+    const c = p && p.consignado;
+    if (!c) return '';
+    return `Consignado: ${c.barris || 'barril'}${numOk(c.valor) ? ' · ' + reais(c.valor) : ''} · ` + (c.pagoAntecipado === true ? 'PAGO ANTECIPADO' : c.pagoAntecipado === false ? 'não pago' : 'pagamento a confirmar');
+  }
+  const CAMPOS_RECEBER = [
+    { t: 'aviso', k: 'avisoPag' },
+    { t: 'op', k: 'recebeu', r: 'Recebeu o que faltava?', ops: [['tudo', 'Sim, tudo'], ['parte', 'Só uma parte'], ['nao', 'Não recebeu']] },
+    { t: 'din', k: 'valorRecebido', r: 'Quanto recebeu agora (R$)?', quandoNao: ['recebeu', 'nao'] },
+    { t: 'op', k: 'formaPagamento', r: 'Como pagou?', ops: [['pix', 'Pix'], ['dinheiro', 'Dinheiro'], ['cartao', 'Cartão']], quandoNao: ['recebeu', 'nao'] },
+    { t: 'foto', k: 'comprovante', r: 'Foto do comprovante', ajuda: 'Pix ou cartão: foto ou print do comprovante. Dinheiro: foto do recibo assinado.', obrig: true, quandoNao: ['recebeu', 'nao'] },
+    { t: 'texto', k: 'motivoNaoRecebeu', r: 'Por que não recebeu?', quando: ['recebeu', 'nao'], multi: true },
+  ];
+  const CONSIG_COBRAR = [['consignado', 'usado'], ['consigPago', 'nao']];
+  const CONSIG_DEVOLVER = [['consignado', 'nao-usado'], ['consigPago', 'sim']];
+
   // ---------- Fichas (itens pedidos pelo diretor em 10/12/2026) ----------
   const FICHAS = {
     entrega: {
@@ -18,6 +48,7 @@
           { t: 'op', k: 'situacao', r: 'Conseguiu entregar?', ops: [['entregue', 'Entreguei'], ['nao-entregue', 'Não consegui']] },
           { t: 'texto', k: 'motivo', r: 'Por que não entregou?', quando: ['situacao', 'nao-entregue'], multi: true },
         ] },
+        { t: '💰 Receber ANTES de montar', quando: [['situacao', 'entregue'], ['temPendencia', 'sim']], campos: CAMPOS_RECEBER },
         { t: 'O que foi entregue', quando: ['situacao', 'entregue'], campos: [
           { t: 'op', k: 'chopeiras', r: 'Quantas chopeiras?', ops: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['0', 'Sem chopeira']] },
           { t: 'op', k: 'voltagem', r: 'Voltagem da chopeira', ops: [['110', '110 V'], ['220', '220 V']], quandoNao: ['chopeiras', '0'] },
@@ -49,6 +80,7 @@
       titulo: 'Checklist de recolha', area: 'delivery', tipo: 'recolha',
       blocos: [
         { t: 'Pedido', campos: [{ t: 'pedido', k: 'pedido', r: 'Qual pedido?', status: ['entregue'], mostraPago: true }] },
+        { t: '💰 Pagamento pendente', quando: ['temPendencia', 'sim'], campos: CAMPOS_RECEBER },
         { t: 'Antes de desmontar', campos: [
           { t: 'op', k: 'testouAntes', r: 'Testou a chopeira antes de sair: está refrigerando?', ops: SN },
           { t: 'op', k: 'esgotou', r: 'Esgotou o chope da mangueira com água?', ops: SN },
@@ -68,6 +100,15 @@
           { t: 'op', k: 'sobraCamara', r: 'Voltou para a câmara fria?', ops: SN, quando: ['sobrou', 'sim'] },
           { t: 'op', k: 'consignado', r: 'Tinha barril consignado?', ops: [['nao-tinha', 'Não tinha'], ['usado', 'Sim, usado'], ['nao-usado', 'Sim, NÃO usado']] },
           { t: 'op', k: 'consignadoCamara', r: 'O consignado voltou DIRETO para a câmara fria?', ops: SN, quando: ['consignado', 'nao-usado'] },
+          { t: 'aviso', k: 'avisoConsig', quandoNao: ['consignado', 'nao-tinha'] },
+          { t: 'op', k: 'recebeuConsig', r: 'Cobrou o consignado usado?', ops: [['sim', 'Sim, recebi'], ['nao', 'Não recebi']], quando: CONSIG_COBRAR },
+          { t: 'din', k: 'valorConsig', r: 'Quanto recebeu do consignado (R$)?', quando: [...CONSIG_COBRAR, ['recebeuConsig', 'sim']] },
+          { t: 'foto', k: 'comprovanteConsig', r: 'Foto do comprovante do consignado', obrig: true, quando: [...CONSIG_COBRAR, ['recebeuConsig', 'sim']] },
+          { t: 'op', k: 'devolveuConsig', r: 'Devolveu ao cliente o valor pago do consignado?', ops: [['sim', 'Sim, devolvi'], ['nao', 'Ainda não']], quando: CONSIG_DEVOLVER },
+          { t: 'din', k: 'valorDevolvido', r: 'Quanto devolveu (R$)?', quando: [...CONSIG_DEVOLVER, ['devolveuConsig', 'sim']] },
+          { t: 'foto', k: 'comprovanteDevolucao', r: 'Foto do comprovante da devolução', obrig: true, quando: [...CONSIG_DEVOLVER, ['devolveuConsig', 'sim']] },
+          { t: 'texto', k: 'motivoConsig', r: 'Por que não? O que foi combinado?', multi: true, quando: [['recebeuConsig', 'nao']] },
+          { t: 'texto', k: 'motivoDevolucao', r: 'Por que não devolveu? O que foi combinado?', multi: true, quando: [...CONSIG_DEVOLVER, ['devolveuConsig', 'nao']] },
         ] },
         { t: 'Fim', campos: [
           { t: 'op', k: 'conferidos', r: 'Conferiu os equipamentos depois da recolha?', ops: SN },
@@ -233,7 +274,9 @@
           h('div', { class: 'info' }, '📍 ', h('b', {}, p.endereco || p.bairro || '—'), p.endereco && p.bairro ? ` (${p.bairro})` : ''),
           h('div', { class: 'info' }, '🚚 Entrega: ', h('b', {}, dataBR(p.entrega)), ' · ↩️ Recolha: ', h('b', {}, dataBR(p.recolha))),
           p.levar ? h('div', { class: 'info' }, '📦 ', p.levar) : '',
-          h('div', { class: 'info' }, h('span', { class: 'etq ' + (p.pago ? 'pago' : 'naopago') }, p.pago ? 'Pago' : 'Não pago')),
+          h('div', { class: 'info' }, h('span', { class: 'etq ' + (p.pago ? 'pago' : 'naopago') }, p.pago ? 'Pago' : (falta(p) ? 'Falta ' + reais(falta(p)) : 'Não pago'))),
+          !p.pago ? h('div', { class: 'info pendente' }, '💰 ', textoPendencia(p), p.pagamentoObs ? ' · ' + p.pagamentoObs : '') : '',
+          p.consignado ? h('div', { class: 'info' }, '🛢️ ', textoConsignado(p)) : '',
           p.obs ? h('div', { class: 'info' }, '📝 ', p.obs) : '',
           h('div', { class: 'acoes' },
             mapa ? h('a', { href: mapa, target: '_blank', rel: 'noopener' }, 'Mapa') : '',
@@ -307,8 +350,10 @@
   // ---------- Fichas ----------
   async function telaFicha(ficha) {
     const valores = {};
-    let foto = null;
+    const fotos = {};
     let pedidos = [];
+    let pedidoAtual = null;
+    const avisos = {};
     const msg = h('div');
     const form = h('form', { onsubmit: e => e.preventDefault() });
     const depende = [];
@@ -320,8 +365,23 @@
       pedidos = r.pedidos || [];
     }
 
+    // quando: ['campo', 'valor'] ou uma lista delas (todas precisam valer)
+    const cond = q => (Array.isArray(q[0]) ? q : [q]).every(([k, v]) => valores[k] === v);
+    const condNao = q => !(valores[q[0]] === q[1] || valores[q[0]] == null);
+    function atualizarAvisos() {
+      const p = pedidoAtual;
+      if (avisos.avisoPag) avisos.avisoPag.replaceChildren(p ? h('div', { class: 'msg erro' }, '💰 ', textoPendencia(p), p.pagamentoObs ? h('div', {}, '📝 ', p.pagamentoObs) : '') : '');
+      if (avisos.avisoConsig) {
+        let t = '';
+        if (!p || !p.consignado || typeof p.consignado.pagoAntecipado !== 'boolean') t = 'Não está anotado se o cliente já pagou o consignado. Confira com o diretor antes de cobrar ou devolver.';
+        else if (valores.consignado === 'usado') t = p.consignado.pagoAntecipado ? '✅ Consignado usado e já pago antecipado: nada a cobrar.' : '💰 Consignado usado e NÃO pago: cobrar do cliente' + (numOk(p.consignado.valor) ? ' ' + reais(p.consignado.valor) : '') + '.';
+        else if (valores.consignado === 'nao-usado') t = p.consignado.pagoAntecipado ? '↩️ Consignado NÃO usado e pago antecipado: devolver ao cliente o valor que ele pagou' + (numOk(p.consignado.valor) ? ' (' + reais(p.consignado.valor) + ')' : '') + '.' : '✅ Consignado não usado e não pago: nada a cobrar. Barril direto para a câmara fria.';
+        avisos.avisoConsig.replaceChildren(t ? h('div', { class: 'msg ' + (t.startsWith('✅') ? 'ok' : 'erro') }, t) : '');
+      }
+    }
     function atualizarVisiveis() {
-      for (const [el, [k, v], nao] of depende) el.classList.toggle('escondido', nao ? valores[k] === v || valores[k] == null : valores[k] !== v);
+      atualizarAvisos();
+      for (const [el, q, nao] of depende) el.classList.toggle('escondido', nao ? !condNao(q) : !cond(q));
     }
     function grupoOpcoes(c) {
       const wrap = h('div', { class: 'opcoes' });
@@ -341,7 +401,12 @@
         const sel = h('select', { onchange: e => {
           valores[c.k] = e.target.value;
           const p = pedidos.find(x => x.codigo === e.target.value);
-          info.replaceChildren(p ? h('span', {}, (p.endereco || p.bairro || ''), ' · ', p.levar || '', c.mostraPago ? [' · ', h('span', { class: 'etq ' + (p.pago ? 'pago' : 'naopago') }, p.pago ? 'Pago' : 'Não pago')] : '') : '');
+          pedidoAtual = p || null;
+          valores.temPendencia = p && !p.pago ? 'sim' : 'nao';
+          valores.consigPago = p && p.consignado && typeof p.consignado.pagoAntecipado === 'boolean' ? (p.consignado.pagoAntecipado ? 'sim' : 'nao') : null;
+          info.replaceChildren(p ? h('span', {}, (p.endereco || p.bairro || ''), ' · ', p.levar || '', c.mostraPago ? [' · ', h('span', { class: 'etq ' + (p.pago ? 'pago' : 'naopago') }, p.pago ? 'Pago' : 'Não pago')] : '',
+            p.consignado ? h('div', {}, '🛢️ ', textoConsignado(p)) : '') : '');
+          atualizarVisiveis();
         } }, h('option', { value: '' }, ok.length ? 'Escolha…' : 'Nenhum pedido disponível'), ok.map(p => h('option', { value: p.codigo }, `${p.codigo} · ${p.bairro || ''} · ${dataBR(c.status.includes('entregue') ? p.recolha : p.entrega)}`)));
         ctl = h('div', {}, sel, info);
         if (preValor && ok.some(p => p.codigo === preValor)) { sel.value = preValor; sel.dispatchEvent(new Event('change')); }
@@ -378,14 +443,21 @@
         ctl = h('div', {}, h('div', { class: 'grade-notas' },
           NOTAS.map(n => h('div', {}, h('label', {}, `Notas de R$ ${n}`), h('input', { type: 'number', inputmode: 'numeric', min: '0', placeholder: '0', oninput: e => { v['n' + n] = e.target.value; recalc(); } }))),
           h('div', {}, h('label', {}, 'Moedas (R$)'), h('input', { type: 'number', inputmode: 'decimal', min: '0', step: '0.05', placeholder: '0,00', oninput: e => { v.moedas = e.target.value; recalc(); } }))), total);
+      } else if (c.t === 'aviso') {
+        const el = h('div', { class: 'campo' });
+        avisos[c.k] = el;
+        if (c.quando) depende.push([el, c.quando]);
+        if (c.quandoNao) depende.push([el, c.quandoNao, true]);
+        return el;
       } else if (c.t === 'foto') {
+        const kf = c.k || 'foto';
         const prev = h('img', { class: 'foto-prev escondido', alt: '' });
         const st = h('div', { class: 'ajuda' });
         ctl = h('div', {}, h('input', { type: 'file', accept: 'image/*', capture: 'environment', onchange: async e => {
           const f = e.target.files[0]; if (!f) return;
           st.textContent = 'Preparando a foto…';
-          try { foto = await reduzir(f); prev.src = 'data:image/jpeg;base64,' + foto; prev.classList.remove('escondido'); st.textContent = 'Foto pronta.'; }
-          catch { st.textContent = 'Não consegui ler a foto. Tente de novo.'; foto = null; }
+          try { fotos[kf] = await reduzir(f); prev.src = 'data:image/jpeg;base64,' + fotos[kf]; prev.classList.remove('escondido'); st.textContent = 'Foto pronta.'; }
+          catch { st.textContent = 'Não consegui ler a foto. Tente de novo.'; delete fotos[kf]; }
         } }), st, prev);
       } else if (c.t === 'link') {
         return h('div', { class: 'campo' }, h('span', { class: 'rot' }, 'Orientações para o cliente'),
@@ -408,16 +480,16 @@
     atualizarVisiveis();
 
     function visivel(c, bloco) {
-      if (bloco.quando && valores[bloco.quando[0]] !== bloco.quando[1]) return false;
-      if (c.quandoNao && (valores[c.quandoNao[0]] === c.quandoNao[1] || valores[c.quandoNao[0]] == null)) return false;
-      return !c.quando || valores[c.quando[0]] === c.quando[1];
+      if (bloco.quando && !cond(bloco.quando)) return false;
+      if (c.quandoNao && !condNao(c.quandoNao)) return false;
+      return !c.quando || cond(c.quando);
     }
     function conferir() {
       for (const b of ficha.blocos) for (const c of b.campos) {
-        if (!visivel(c, b) || c.opcional || c.t === 'link') continue;
+        if (!visivel(c, b) || c.opcional || c.t === 'link' || c.t === 'aviso') continue;
         if (c.t === 'foto') {
           const obrig = c.obrig === true || (Array.isArray(c.obrig) && valores[c.obrig[0]] === c.obrig[1]);
-          if (obrig && !foto) return 'Falta: ' + c.r;
+          if (obrig && !fotos[c.k || 'foto']) return 'Falta: ' + c.r;
           continue;
         }
         if (c.t === 'tamanhos') { const v = valores[c.k]; if (Object.values(v).some(q => !(parseInt(q) > 0))) return 'Diga quantos barris em cada tamanho marcado: ' + c.r; continue; }
@@ -431,11 +503,13 @@
       const falta = conferir();
       if (falta) return aviso(msg, falta);
       const dados = {};
-      for (const b of ficha.blocos) for (const c of b.campos) if (c.k && visivel(c, b)) dados[c.k] = valores[c.k];
+      for (const b of ficha.blocos) for (const c of b.campos) if (c.k && c.t !== 'aviso' && c.t !== 'foto' && visivel(c, b)) dados[c.k] = valores[c.k];
+      const enviarFotos = {};
+      for (const b of ficha.blocos) for (const c of b.campos) if (c.t === 'foto' && visivel(c, b) && fotos[c.k || 'foto']) enviarFotos[c.k || 'foto'] = fotos[c.k || 'foto'];
       if (ficha.tipo === 'entrega') dados.naoEntregue = valores.situacao === 'nao-entregue';
       for (const k of ['cilindros', 'cheios']) if (Array.isArray(dados[k])) dados[k] = dados[k].filter(x => Object.values(x).some(Boolean));
       botao.disabled = true; botao.textContent = 'Enviando…'; aviso(msg, '');
-      const r = await api('enviar', { tipo: ficha.tipo, dados, foto: foto ? { base64: foto } : undefined });
+      const r = await api('enviar', { tipo: ficha.tipo, dados, fotos: enviarFotos });
       botao.disabled = false; botao.textContent = 'Enviar';
       if (!r.ok) return aviso(msg, r.erro || 'Não deu certo. Tente de novo.');
       raiz.replaceChildren(faixaDemo(), h('div', { class: 'msg ok' }, r.demo ? 'Demonstração: a ficha estaria salva (nada foi gravado).' : 'Ficha enviada e guardada! ✅'),

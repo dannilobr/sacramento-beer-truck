@@ -3,8 +3,8 @@ const L = require('./_lib');
 const ARQ = 'operacao/delivery/pedidos.json';
 
 const DEMONSTRACAO = [
-  { codigo: 'P-901', bairro: 'Savassi (exemplo)', entrega: '2026-12-11', recolha: '2026-12-14', levar: 'Chopeira 110 V + CO₂ 9 kg + 1 × 50 L', pago: true, status: 'a-entregar', endereco: 'Endereço de exemplo, 100' },
-  { codigo: 'P-902', bairro: 'Buritis (exemplo)', entrega: '2026-12-09', recolha: '2026-12-12', levar: 'Chopeira 220 V + CO₂ 7 kg + 1 × 30 L', pago: false, status: 'entregue', endereco: 'Endereço de exemplo, 200' },
+  { codigo: 'P-901', bairro: 'Savassi (exemplo)', entrega: '2026-12-11', recolha: '2026-12-14', levar: 'Chopeira 110 V + CO₂ 9 kg + 1 × 50 L', pago: false, valor: 650, recebido: 300, pagamentoObs: 'Pagou 50% no Pix (exemplo)', status: 'a-entregar', endereco: 'Endereço de exemplo, 100' },
+  { codigo: 'P-902', bairro: 'Buritis (exemplo)', entrega: '2026-12-09', recolha: '2026-12-12', levar: 'Chopeira 220 V + CO₂ 7 kg + 1 × 30 L', pago: true, consignado: { barris: '1 × 50 L (exemplo)', valor: 450, pagoAntecipado: true }, status: 'entregue', endereco: 'Endereço de exemplo, 200' },
   { codigo: 'P-903', bairro: 'Pampulha (exemplo)', entrega: '2026-12-05', recolha: '2026-12-07', levar: '2 × 50 L', pago: true, status: 'recolhido' },
 ];
 
