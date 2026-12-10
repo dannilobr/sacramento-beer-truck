@@ -75,3 +75,6 @@ ol.rota li.base{counter-increment:none}ol.rota li.base::before{content:'🏠';ba
 .marca{min-height:48px;border-radius:10px;border:1px solid var(--borda);background:#0F0F0F;color:var(--txt);font:inherit;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;display:flex;align-items:center;gap:8px}
 .marca .v{width:24px;height:24px;border-radius:6px;border:2px solid var(--cinza);display:inline-flex;align-items:center;justify-content:center;color:transparent;font-size:15px}
 .marca.sel{border-color:var(--gold);background:#241d08}.marca.sel .v{background:var(--gold);border-color:var(--gold);color:#000}
+.previa-msg{white-space:pre-wrap;background:#0b1f14;border:1px solid #1f4d33;border-radius:12px 12px 12px 4px;padding:12px;font-size:14px;color:#dff5e6;max-height:34vh;overflow:auto}
+.tel{display:grid;grid-template-columns:auto 64px 64px 1fr;gap:6px;align-items:center}.tel span{color:var(--cinza);font-weight:700}
+.aviso-app{align-items:center;overflow:auto}

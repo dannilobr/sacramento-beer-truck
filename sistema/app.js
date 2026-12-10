@@ -244,6 +244,34 @@
     desenhar();
   }
 
+  // ---------- Janela "Orientações para o cliente" (diretor, 10/12) ----------
+  const MSG_ORIENTACOES = 'Olá! Aqui é da Chopp BH 🍺\n\nObrigado pela confiança! Seguem as orientações de uso da sua chopeira:\n' + LINK_INSTRUCOES +
+    '\n\nLembretes importantes:\n• Não use extensão sem a nossa análise prévia.\n• Não cubra a chopeira nem a área de ventilação.\n\nQualquer dúvida, é só chamar a gente por aqui. Boa festa! 🍻';
+  function janelaOrientacoes(aoEnviar) {
+    const msg = h('div');
+    const ddi = h('input', { type: 'text', inputmode: 'numeric', value: '55', maxlength: '3', 'aria-label': 'DDI' });
+    const ddd = h('input', { type: 'text', inputmode: 'numeric', placeholder: '31', maxlength: '2', 'aria-label': 'DDD' });
+    const num = h('input', { type: 'text', inputmode: 'numeric', placeholder: '99999-9999', maxlength: '10', 'aria-label': 'Celular' });
+    const so = el => el.value.replace(/\D/g, '');
+    const fechar = () => caixa.remove();
+    const caixa = h('div', { class: 'aviso-app', onclick: e => { if (e.target === caixa) fechar(); } }, h('div', { class: 'aviso-app-cx' },
+      h('img', { src: '/sistema/icone-192.png', alt: '' }), h('b', {}, 'Orientações para o cliente'),
+      h('div', { class: 'previa-msg' }, MSG_ORIENTACOES),
+      h('div', { class: 'campo' }, h('span', { class: 'rot' }, 'WhatsApp do cliente'), h('div', { class: 'ajuda' }, 'País · DDD · celular. Não precisa salvar o contato.'),
+        h('div', { class: 'tel' }, h('span', {}, '+'), ddi, ddd, num)),
+      msg,
+      h('button', { class: 'btn principal', onclick: () => {
+        const n = so(ddi) + so(ddd) + so(num);
+        if (so(ddi).length < 1 || so(ddd).length !== 2 || !/^\d{8,9}$/.test(so(num))) return aviso(msg, 'Confira o número: DDD com 2 dígitos e celular com 8 ou 9.');
+        window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(MSG_ORIENTACOES), '_blank', 'noopener');
+        if (aoEnviar) aoEnviar();
+        fechar();
+      } }, 'Enviar pelo WhatsApp'),
+      h('button', { class: 'btn secundario', onclick: fechar }, 'Fechar')));
+    document.body.append(caixa);
+    ddd.focus();
+  }
+
   // ---------- Melhor rota do dia (diretor, 10/12) ----------
   const km = v => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   function telaRota() {
@@ -360,10 +388,12 @@
           catch { st.textContent = 'Não consegui ler a foto. Tente de novo.'; foto = null; }
         } }), st, prev);
       } else if (c.t === 'link') {
-        const txt = 'Olá! Aqui estão as instruções de uso da sua chopeira da Chopp BH: ' + LINK_INSTRUCOES;
-        return h('div', { class: 'campo' }, h('span', { class: 'rot' }, 'Link de instruções da chopeira'),
-          h('div', { class: 'ajuda' }, LINK_INSTRUCOES),
-          h('a', { class: 'btn secundario', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: 'https://wa.me/?text=' + encodeURIComponent(txt), target: '_blank', rel: 'noopener' }, 'Mandar pelo WhatsApp'));
+        return h('div', { class: 'campo' }, h('span', { class: 'rot' }, 'Orientações para o cliente'),
+          h('div', { class: 'ajuda' }, 'Manda pelo WhatsApp o link das instruções da chopeira, sem precisar salvar o contato.'),
+          h('button', { type: 'button', class: 'btn secundario', onclick: () => janelaOrientacoes(() => {
+            const b = [...form.querySelectorAll('.opcoes button')].find(x => x.dataset.v === 'sim' && x.closest('.campo')?.textContent.includes('Entregou o link'));
+            if (b) b.click();
+          }) }, '📲 Mandar orientações pelo WhatsApp'));
       }
       const el = h('div', { class: 'campo' }, h(c.t === 'op' || c.t === 'tamanhos' || c.t === 'notas' || c.t === 'cilindros' || c.t === 'barris' ? 'span' : 'label', { class: 'rot' }, c.r, c.opcional ? ' (opcional)' : ''), c.ajuda ? h('div', { class: 'ajuda' }, c.ajuda) : '', ctl);
       if (c.quando) depende.push([el, c.quando]);
