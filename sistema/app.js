@@ -35,6 +35,10 @@
     { t: 'foto', k: 'comprovante', r: 'Foto do comprovante', ajuda: 'Pix ou cartão: foto ou print do comprovante. Dinheiro: foto do recibo assinado.', obrig: true, quandoNao: ['recebeu', 'nao'] },
     { t: 'texto', k: 'motivoNaoRecebeu', r: 'Por que não recebeu?', quando: ['recebeu', 'nao'], multi: true },
   ];
+  // Número da chopeira (diretor, 10/12; roteiro §3 4A e §4 2A)
+  const normCH = t => [...new Set((String(t || '').match(/\d+/g) || []).map(n => 'CH-' + String(parseInt(n, 10)).padStart(2, '0')))];
+  const chEsperadas = p => !p ? [] : Array.isArray(p.chopeiras) && p.chopeiras.length ? p.chopeiras : normCH((String(p.levar || '').match(/CH-\d+/g) || []).join(' '));
+  const chInstaladas = p => p && Array.isArray(p.chopeirasInstaladas) && p.chopeirasInstaladas.length ? p.chopeirasInstaladas : chEsperadas(p);
   const CONSIG_COBRAR = [['consignado', 'usado'], ['consigPago', 'nao']];
   const CONSIG_DEVOLVER = [['consignado', 'nao-usado'], ['consigPago', 'sim']];
 
@@ -52,6 +56,10 @@
         { t: 'O que foi entregue', quando: ['situacao', 'entregue'], campos: [
           { t: 'op', k: 'chopeiras', r: 'Quantas chopeiras?', ops: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['0', 'Sem chopeira']] },
           { t: 'op', k: 'voltagem', r: 'Voltagem da chopeira', ops: [['110', '110 V'], ['220', '220 V']], quandoNao: ['chopeiras', '0'] },
+          { t: 'numChopeira', k: 'numerosChopeira', modo: 'entrega', r: 'Número da chopeira que você está instalando', quandoNao: ['chopeiras', '0'] },
+          { t: 'op', k: 'chopeiraConfere', r: 'O número confere com o pedido?', ops: [['sim', 'Sim, confere'], ['nao', 'Não confere']], quandoNao: ['chopeiras', '0'] },
+          { t: 'texto', k: 'motivoChopeira', r: 'Por que é outra chopeira? Quem autorizou?', multi: true, quando: ['chopeiraConfere', 'nao'] },
+          { t: 'foto', k: 'fotoNumero', r: 'Foto do número da chopeira', ajuda: 'Foto da etiqueta com o número (CH-…).', obrig: true, quandoNao: ['chopeiras', '0'] },
           { t: 'tamanhos', k: 'barris', r: 'Barris entregues', ajuda: 'Marque o ✓ no tamanho e diga quantos.' },
           { t: 'cilindros', k: 'cilindros', r: 'Cilindro de CO₂' },
           { t: 'op', k: 'copos', r: 'Entregou os copos?', ops: SNNA },
@@ -89,6 +97,11 @@
         { t: 'Pedido', campos: [{ t: 'pedido', k: 'pedido', r: 'Qual pedido?', status: ['entregue'], mostraPago: true }] },
         { t: '💰 Pagamento pendente', quando: ['temPendencia', 'sim'], campos: CAMPOS_RECEBER },
         { t: 'Antes de desmontar', campos: [
+          { t: 'op', k: 'temChopeira', r: 'Vai retirar chopeira neste pedido?', ops: SN },
+          { t: 'numChopeira', k: 'numerosChopeira', modo: 'recolha', r: 'Número da chopeira que você está retirando', quando: ['temChopeira', 'sim'] },
+          { t: 'op', k: 'chopeiraConfere', r: 'É a mesma chopeira que foi instalada?', ops: [['sim', 'Sim, é a mesma'], ['nao', 'Não é']], quando: ['temChopeira', 'sim'] },
+          { t: 'texto', k: 'motivoChopeira', r: 'O que aconteceu? Onde está a chopeira instalada?', multi: true, quando: [['temChopeira', 'sim'], ['chopeiraConfere', 'nao']] },
+          { t: 'foto', k: 'fotoNumero', r: 'Foto do número da chopeira', ajuda: 'Foto da etiqueta com o número (CH-…).', obrig: true, quando: ['temChopeira', 'sim'] },
           { t: 'op', k: 'testouAntes', r: 'Testou a chopeira antes de sair: está refrigerando?', ops: SN },
           { t: 'op', k: 'esgotou', r: 'Esgotou o chope da mangueira com água?', ops: SN },
           { t: 'op', k: 'limpou', r: 'Limpou a chopeira e passou o pano?', ops: SN },
@@ -296,7 +309,7 @@
 
   // ---------- Janela "Orientações para o cliente" (diretor, 10/12) ----------
   const MSG_ORIENTACOES = 'Olá! Aqui é da Chopp BH 🍺\n\nObrigado pela confiança! Seguem as orientações de uso da sua chopeira:\n' + LINK_INSTRUCOES +
-    '\n\nLembretes importantes:\n• Não use extensão sem a nossa análise prévia.\n• Não cubra a chopeira nem a área de ventilação.\n\nQualquer dúvida, é só chamar a gente por aqui. Boa festa! 🍻';
+    '\n\nLembretes importantes:\n• Não use extensão sem a nossa análise prévia.\n• Não cubra a chopeira nem a área de ventilação.\n• Se usar transformador: a ENTRADA vai na tomada do local e a SAÍDA tem que ser da mesma voltagem da chopeira (chopeira 220 V → saída 220 V; chopeira 110 V → saída 110 V). Na dúvida, chame a gente antes de ligar.\n\nQualquer dúvida, é só chamar a gente por aqui. Boa festa! 🍻';
   function janelaOrientacoes(aoEnviar) {
     const msg = h('div');
     const ddi = h('input', { type: 'text', inputmode: 'numeric', value: '55', maxlength: '3', 'aria-label': 'DDI' });
@@ -375,9 +388,22 @@
     // quando: ['campo', 'valor'] ou uma lista delas (todas precisam valer)
     const cond = q => (Array.isArray(q[0]) ? q : [q]).every(([k, v]) => valores[k] === v);
     const condNao = q => !(valores[q[0]] === q[1] || valores[q[0]] == null);
+    function divergenciaCH(a) {
+      const esp = a.modo === 'recolha' ? chInstaladas(pedidoAtual) : chEsperadas(pedidoAtual);
+      const dig = normCH(valores[a.k]);
+      const fora = dig.filter(x => !esp.includes(x));
+      return { esp, fora: esp.length ? fora : [] };
+    }
     function atualizarAvisos() {
       const p = pedidoAtual;
-      if (avisos.avisoPag) avisos.avisoPag.replaceChildren(p ? h('div', { class: 'msg erro' }, '💰 ', textoPendencia(p), p.pagamentoObs ? h('div', {}, '📝 ', p.pagamentoObs) : '') : '');
+      for (const a of Object.values(avisos).filter(x => x && x.modo)) {
+        const { esp, fora } = divergenciaCH(a);
+        a.dica.textContent = !p ? 'Escolha o pedido primeiro.' : esp.length
+          ? (a.modo === 'recolha' ? 'Instalada neste pedido: ' : 'O pedido manda levar: ') + esp.join(' ou ') + '. Confira o número na etiqueta.'
+          : (a.modo === 'recolha' ? 'O pedido não anotou o número instalado. Digite o que está na etiqueta.' : 'O pedido não diz o número. Digite o que está na etiqueta.');
+        a.alerta.replaceChildren(fora.length ? h('div', { class: 'msg erro' }, `⚠️ ${fora.join(', ')} NÃO é ${a.modo === 'recolha' ? 'a chopeira instalada' : 'a do pedido'} (${esp.join(' ou ')}). Confira antes de seguir!`) : '');
+      }
+      if (avisos.avisoPag && avisos.avisoPag.replaceChildren) avisos.avisoPag.replaceChildren(p ? h('div', { class: 'msg erro' }, '💰 ', textoPendencia(p), p.pagamentoObs ? h('div', {}, '📝 ', p.pagamentoObs) : '') : '');
       if (avisos.avisoConsig) {
         let t = '';
         if (!p || !p.consignado || typeof p.consignado.pagoAntecipado !== 'boolean') t = 'Não está anotado se o cliente já pagou o consignado. Confira com o diretor antes de cobrar ou devolver.';
@@ -462,6 +488,11 @@
         ctl = h('div', {}, h('div', { class: 'grade-notas' },
           NOTAS.map(n => h('div', {}, h('label', {}, `Notas de R$ ${n}`), h('input', { type: 'number', inputmode: 'numeric', min: '0', placeholder: '0', oninput: e => { v['n' + n] = e.target.value; recalc(); } }))),
           h('div', {}, h('label', {}, 'Moedas (R$)'), h('input', { type: 'number', inputmode: 'decimal', min: '0', step: '0.05', placeholder: '0,00', oninput: e => { v.moedas = e.target.value; recalc(); } }))), total);
+      } else if (c.t === 'numChopeira') {
+        const dica = h('div', { class: 'ajuda' });
+        const alerta = h('div');
+        avisos['ch_' + c.k] = { dica, alerta, modo: c.modo, k: c.k };
+        ctl = h('div', {}, dica, h('input', { type: 'text', inputmode: 'text', placeholder: 'Ex.: CH-05 (duas: CH-05, CH-12)', oninput: e => { valores[c.k] = normCH(e.target.value).join(', '); atualizarVisiveis(); } }), alerta);
       } else if (c.t === 'aviso') {
         const el = h('div', { class: 'campo' });
         if (c.texto) el.append(h('div', { class: 'msg erro' }, c.texto)); else avisos[c.k] = el;
@@ -505,6 +536,11 @@
     }
     function conferir() {
       const et = erroTransf(); if (et) return et;
+      for (const a of Object.values(avisos).filter(x => x && x.modo)) {
+        const campoCh = ficha.blocos.flatMap(b => b.campos.map(c => [c, b])).find(([c]) => c.k === a.k);
+        if (campoCh && visivel(campoCh[0], campoCh[1]) && valores.chopeiraConfere === 'sim' && divergenciaCH(a).fora.length)
+          return 'O número digitado não é o ' + (a.modo === 'recolha' ? 'da chopeira instalada' : 'do pedido') + '. Confira a etiqueta, ou marque "Não" e explique.';
+      }
       for (const b of ficha.blocos) for (const c of b.campos) {
         if (!visivel(c, b) || c.opcional || c.t === 'link' || c.t === 'aviso') continue;
         if (c.t === 'foto') {

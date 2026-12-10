@@ -6,7 +6,7 @@ const PRACAS = ['castelo', 'cidade-nova', 'gutierrez', 'evento', 'outra'];
 const NOTAS = [2, 5, 10, 20, 50, 100];
 const ORIGENS = ['delivery', 'beertruck', 'geral'];
 // Fotos aceitas: a da chopeira/recibo e os comprovantes de pagamento (roteiro §3A).
-const FOTOS = { foto: null, comprovante: 'comprovantes', comprovanteConsig: 'comprovantes', comprovanteDevolucao: 'comprovantes' };
+const FOTOS = { foto: null, fotoNumero: null, comprovante: 'comprovantes', comprovanteConsig: 'comprovantes', comprovanteDevolucao: 'comprovantes' };
 
 function limpar(v, prof = 0) {
   if (prof > 3) return null;
@@ -122,9 +122,13 @@ module.exports = async (req, res) => {
     if (tipo === 'entrega') {
       await atualizarPedido(dados.pedido, p => {
         p.status = dados.naoEntregue ? 'nao-entregue' : 'entregue'; p.entregueEm = t.iso; pagamento(p);
+        if (!dados.naoEntregue && dados.numerosChopeira) p.chopeirasInstaladas = String(dados.numerosChopeira).split(', ').filter(Boolean).slice(0, 8);
       }, `Pedido ${dados.pedido}: ${dados.naoEntregue ? 'não entregue' : 'entregue'} (${s.u})`);
     } else if (tipo === 'recolha') {
-      await atualizarPedido(dados.pedido, p => { p.status = 'recolhido'; p.recolhidoEm = t.iso; pagamento(p); },
+      await atualizarPedido(dados.pedido, p => {
+        p.status = 'recolhido'; p.recolhidoEm = t.iso; pagamento(p);
+        if (dados.numerosChopeira) p.chopeirasRecolhidas = String(dados.numerosChopeira).split(', ').filter(Boolean).slice(0, 8);
+      },
         `Pedido ${dados.pedido}: recolhido (${s.u})`);
     }
     return L.responder(res, 200, { ok: true, caminho });
