@@ -439,6 +439,31 @@
     raiz.replaceChildren(h('h1', {}, 'Inventário'), h('div', { class: 'bloco' }, h('p', {}, 'Em breve. O diretor vai definir como será o inventário dos equipamentos.')));
   }
 
+  // ---------- Aviso "instalar o app" (diretor, 10/12) ----------
+  let pedidoInstalar = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; avisoInstalar(); });
+  function avisoInstalar() {
+    if (!EU || document.querySelector('.aviso-app')) return;
+    const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (instalado) return;
+    try { if (Date.now() < Number(localStorage.getItem('avisoAppAte') || 0)) return; } catch {}
+    const iphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (!iphone && !pedidoInstalar && pagina !== 'inicio') return;
+    const fechar = () => { try { localStorage.setItem('avisoAppAte', String(Date.now() + 7 * 864e5)); } catch {} caixa.remove(); };
+    let corpo;
+    if (pedidoInstalar) corpo = [h('p', {}, 'Coloque o sistema na tela do seu celular, como um aplicativo.'),
+      h('button', { class: 'btn principal', onclick: async () => { pedidoInstalar.prompt(); const r = await pedidoInstalar.userChoice; pedidoInstalar = null; if (r.outcome === 'accepted') caixa.remove(); else fechar(); } }, 'Instalar o app')];
+    else if (iphone) corpo = [h('p', {}, 'Coloque o sistema na tela do seu iPhone:'),
+      h('ol', {}, h('li', {}, 'Toque no botão ', h('b', {}, 'Compartilhar'), ' (quadrado com seta ↑), embaixo ou no topo do Safari.'),
+        h('li', {}, 'Escolha ', h('b', {}, 'Adicionar à Tela de Início'), '.'), h('li', {}, 'Toque em ', h('b', {}, 'Adicionar'), '.'))];
+    else corpo = [h('p', {}, 'Coloque o sistema na tela do seu celular:'),
+      h('ol', {}, h('li', {}, 'Toque nos ', h('b', {}, '3 pontinhos ⋮'), ' do navegador.'), h('li', {}, 'Escolha ', h('b', {}, 'Instalar app'), ' ou ', h('b', {}, 'Adicionar à tela inicial'), '.'))];
+    const caixa = h('div', { class: 'aviso-app' }, h('div', { class: 'aviso-app-cx' },
+      h('img', { src: '/sistema/icone-192.png', alt: '' }), h('b', {}, 'Instale o app Chopp BH'), ...corpo,
+      h('button', { class: 'btn secundario', onclick: fechar }, 'Agora não')));
+    document.body.append(caixa);
+  }
+
   // ---------- Início ----------
   const AREA_PAGINA = { inicio: '*', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'admin' };
   (async function iniciar() {
@@ -450,6 +475,7 @@
       const primeiro = LINKS.find(l => l[0] !== '*' && pode(l[0])) || LINKS[0];
       return raiz.replaceChildren(h('div', { class: 'msg erro' }, 'Você não tem acesso a esta página.'), primeiro ? h('a', { class: 'btn secundario', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: primeiro[1] }, 'Ir para ' + primeiro[2]) : '');
     }
+    setTimeout(avisoInstalar, 1500);
     if (pagina === 'inicio') return telaInicio();
     if (pagina === 'pedidos') return telaPedidos();
     if (pagina === 'menu-beertruck') return telaMenuBeerTruck();
