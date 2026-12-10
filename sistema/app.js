@@ -1,0 +1,441 @@
+// Sistema interno da Chopp BH (R-010): telas do celular. Cada página diz qual ficha é em <body data-pagina="...">.
+(function () {
+  'use strict';
+  const LINK_INSTRUCOES = 'https://www.choppbh.com.br/como-usar-chopeira/';
+  const PRACAS = [['castelo', 'Castelo (quarta)'], ['cidade-nova', 'Cidade Nova (quinta)'], ['gutierrez', 'Gutierrez (sexta)'], ['evento', 'Evento'], ['outra', 'Outra']];
+  const NOTAS = [2, 5, 10, 20, 50, 100];
+  const STATUS = { 'a-entregar': 'A entregar', entregue: 'Entregue · a recolher', 'nao-entregue': 'Não entregue', recolhido: 'Recolhido', cancelado: 'Cancelado' };
+  const SN = [['sim', 'Sim'], ['nao', 'Não']];
+  const SNNA = [['sim', 'Sim'], ['nao', 'Não'], ['na', 'Não se aplica']];
+
+  // ---------- Fichas (itens pedidos pelo diretor em 10/12/2026) ----------
+  const FICHAS = {
+    entrega: {
+      titulo: 'Checklist de entrega', area: 'delivery', tipo: 'entrega',
+      blocos: [
+        { t: 'Pedido', campos: [
+          { t: 'pedido', k: 'pedido', r: 'Qual pedido?', status: ['a-entregar', 'nao-entregue'] },
+          { t: 'op', k: 'situacao', r: 'Conseguiu entregar?', ops: [['entregue', 'Entreguei'], ['nao-entregue', 'Não consegui']] },
+          { t: 'texto', k: 'motivo', r: 'Por que não entregou?', quando: ['situacao', 'nao-entregue'], multi: true },
+        ] },
+        { t: 'O que foi entregue', quando: ['situacao', 'entregue'], campos: [
+          { t: 'texto', k: 'chopeira', r: 'Chopeira (número e voltagem)', ajuda: 'Ex.: CH-12, 110 V' },
+          { t: 'texto', k: 'barris', r: 'Barris (quantos e de quantos litros)', ajuda: 'Ex.: 1 × 50 L Albanos' },
+          { t: 'cilindros', k: 'cilindros', r: 'Cilindro de CO₂' },
+          { t: 'op', k: 'copos', r: 'Entregou os copos?', ops: SNNA },
+        ] },
+        { t: 'Instalação', quando: ['situacao', 'entregue'], campos: [
+          { t: 'op', k: 'tomada', r: 'Verificou a tomada ANTES de instalar?', ops: [['110', '110 V'], ['220', '220 V'], ['nao', 'Não verifiquei']] },
+          { t: 'op', k: 'testou', r: 'Testou o equipamento (gelando e servindo)?', ops: SN },
+          { t: 'op', k: 'vazamento', r: 'Verificou se tem vazamento?', ops: [['sem', 'Sem vazamento'], ['com', 'Tem vazamento'], ['nao', 'Não verifiquei']] },
+          { t: 'op', k: 'mangueiras', r: 'Mangueiras em bom estado e limpas?', ops: SN },
+        ] },
+        { t: 'Orientação ao cliente', quando: ['situacao', 'entregue'], campos: [
+          { t: 'op', k: 'orientouLigar', r: 'Mostrou como LIGAR e DESLIGAR o equipamento?', ops: SN },
+          { t: 'op', k: 'orientouTorneira', r: 'Torneira italiana: ensinou o colarinho, a tirar o chope e a regular a vazão?', ops: SNNA },
+          { t: 'op', k: 'orientouExtensao', r: 'Avisou: não usar extensão sem análise prévia?', ops: SN },
+          { t: 'op', k: 'orientouVentilacao', r: 'Avisou: não cobrir a chopeira nem a ventilação?', ops: SN },
+          { t: 'link' },
+          { t: 'op', k: 'enviouLink', r: 'Entregou o link de instruções ao cliente?', ops: SN },
+        ] },
+        { t: 'Foto e observação', campos: [
+          { t: 'foto', r: 'Foto da chopeira instalada', obrig: ['situacao', 'entregue'] },
+          { t: 'texto', k: 'obs', r: 'Observação', multi: true, opcional: true },
+        ] },
+      ],
+    },
+    recolha: {
+      titulo: 'Checklist de recolha', area: 'delivery', tipo: 'recolha',
+      blocos: [
+        { t: 'Pedido', campos: [{ t: 'pedido', k: 'pedido', r: 'Qual pedido?', status: ['entregue'], mostraPago: true }] },
+        { t: 'Antes de desmontar', campos: [
+          { t: 'op', k: 'testouAntes', r: 'Testou a chopeira antes de sair: está refrigerando?', ops: SN },
+          { t: 'op', k: 'esgotou', r: 'Esgotou o chope da mangueira com água?', ops: SN },
+          { t: 'op', k: 'limpou', r: 'Limpou a chopeira e passou o pano?', ops: SN },
+          { t: 'op', k: 'bandeja', r: 'Tinha pia: lavou a bandejinha (pingadeira)?', ops: SNNA },
+        ] },
+        { t: 'O que recolheu', campos: [
+          { t: 'op', k: 'gas', r: 'Gás (cilindro)', ops: SNNA },
+          { t: 'op', k: 'extensao', r: 'Extensão', ops: SNNA },
+          { t: 'op', k: 'balde', r: 'Balde', ops: SNNA },
+          { t: 'op', k: 'pingadeira', r: 'Pingadeira', ops: SNNA },
+          { t: 'num', k: 'barris', r: 'Quantos barris recolheu?' },
+        ] },
+        { t: 'Chope que sobrou', campos: [
+          { t: 'op', k: 'sobrou', r: 'Sobrou chope?', ops: SN },
+          { t: 'num', k: 'litrosSobra', r: 'Quanto sobrou (litros, aproximado)?', quando: ['sobrou', 'sim'] },
+          { t: 'op', k: 'sobraCamara', r: 'Voltou para a câmara fria?', ops: SN, quando: ['sobrou', 'sim'] },
+          { t: 'op', k: 'consignado', r: 'Tinha barril consignado?', ops: [['nao-tinha', 'Não tinha'], ['usado', 'Sim, usado'], ['nao-usado', 'Sim, NÃO usado']] },
+          { t: 'op', k: 'consignadoCamara', r: 'O consignado voltou DIRETO para a câmara fria?', ops: SN, quando: ['consignado', 'nao-usado'] },
+        ] },
+        { t: 'Fim', campos: [
+          { t: 'op', k: 'conferidos', r: 'Conferiu os equipamentos depois da recolha?', ops: SN },
+          { t: 'foto', r: 'Foto da chopeira', obrig: true },
+          { t: 'texto', k: 'obs', r: 'Observação', multi: true, opcional: true },
+        ] },
+      ],
+    },
+    'estoque-semanal': {
+      titulo: 'Estoque total · contagem semanal', area: 'delivery', tipo: 'estoque-semanal',
+      blocos: [
+        { t: 'Barris CHEIOS', campos: [{ t: 'barris', k: 'cheios', r: 'Marca, tamanho e quantidade' }] },
+        { t: 'Vasilhames (barris VAZIOS da empresa)', campos: [
+          { t: 'num', k: 'vazio10', r: '10 L' }, { t: 'num', k: 'vazio20', r: '20 L' },
+          { t: 'num', k: 'vazio30', r: '30 L' }, { t: 'num', k: 'vazio50', r: '50 L' },
+        ] },
+        { t: 'Observação', campos: [{ t: 'texto', k: 'obs', r: 'Observação', multi: true, opcional: true }] },
+      ],
+    },
+    caixa: {
+      titulo: 'Beer Truck · caixa do dia', area: 'beertruck', tipo: 'caixa',
+      blocos: [
+        { t: 'Dia e praça', campos: [{ t: 'data', k: 'dia', r: 'Dia' }, { t: 'op', k: 'praca', r: 'Praça', ops: PRACAS }] },
+        { t: 'Entrada', campos: [{ t: 'notas', k: 'entrada', r: 'Quantas notas de cada' }] },
+        { t: 'Saída', campos: [{ t: 'notas', k: 'saida', r: 'Quantas notas de cada' }] },
+        { t: 'Despesas', campos: [
+          { t: 'din', k: 'vaga', r: 'Vaga (R$)', ajuda: 'Coloque 0 se não teve' },
+          { t: 'din', k: 'limpeza', r: 'Limpeza (R$)', ajuda: 'Coloque 0 se não teve' },
+        ] },
+        { t: 'Observação', campos: [{ t: 'texto', k: 'obs', r: 'Observação', multi: true, opcional: true }] },
+      ],
+    },
+    'estoque-praca': {
+      titulo: 'Beer Truck · estoque do dia', area: 'beertruck', tipo: 'estoque-praca',
+      blocos: [
+        { t: 'Dia e praça', campos: [{ t: 'data', k: 'dia', r: 'Dia' }, { t: 'op', k: 'praca', r: 'Praça', ops: PRACAS }] },
+        { t: 'Chope', campos: [
+          { t: 'num', k: 'litros', r: 'Quanto saiu de chope (litros, aproximado)?' },
+          { t: 'num', k: 'abertos', r: 'Quantos barris ABRIU no dia?' },
+          { t: 'num', k: 'esvaziados', r: 'Quantos barris ESVAZIOU no dia?' },
+        ] },
+        { t: 'Observação', campos: [{ t: 'texto', k: 'obs', r: 'Observação', multi: true, opcional: true }] },
+      ],
+    },
+    recibo: {
+      titulo: 'Recibos de despesas', area: 'recibos', tipo: 'recibo',
+      blocos: [
+        { t: 'Recibo', campos: [
+          { t: 'foto', r: 'Foto do recibo', obrig: true },
+          { t: 'data', k: 'dia', r: 'Dia da despesa' },
+          { t: 'op', k: 'origem', r: 'De onde é a despesa?', ops: [['delivery', 'Delivery'], ['beertruck', 'Beer Truck'], ['geral', 'Geral']] },
+          { t: 'din', k: 'valor', r: 'Valor (R$)' },
+          { t: 'texto', k: 'descricao', r: 'O que foi?', ajuda: 'Ex.: gasolina, gelo, CO₂, copos' },
+          { t: 'texto', k: 'obs', r: 'Observação', multi: true, opcional: true },
+        ] },
+      ],
+    },
+  };
+
+  // ---------- Utilidades ----------
+  const $ = (s, el = document) => el.querySelector(s);
+  const h = (tag, attrs = {}, ...filhos) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const f of filhos.flat()) if (f != null) e.append(f.nodeType ? f : document.createTextNode(String(f)));
+    return e;
+  };
+  const real = v => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const dataBR = d => d ? d.split('-').reverse().join('/') : '—';
+  const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  async function api(caminho, corpo) {
+    const r = await fetch('/api/' + caminho, corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), credentials: 'same-origin' } : { credentials: 'same-origin' });
+    let j = {}; try { j = await r.json(); } catch {}
+    j.status = r.status; return j;
+  }
+
+  const pagina = document.body.dataset.pagina;
+  const raiz = $('#app');
+  let EU = null;
+
+  // ---------- Cabeçalho e menu ----------
+  const LINKS = [
+    ['delivery', '/delivery/pedidos/', 'Pedidos', 'pedidos'], ['delivery', '/delivery/entrega/', 'Entrega', 'entrega'],
+    ['delivery', '/delivery/recolha/', 'Recolha', 'recolha'], ['delivery', '/delivery/estoque/', 'Estoque total', 'estoque-semanal'],
+    ['beertruck', '/beertruck/relatorio/caixa/', 'Caixa BT', 'caixa'], ['beertruck', '/beertruck/relatorio/estoque/', 'Estoque BT', 'estoque-praca'],
+    ['recibos', '/beertruck/recibos/', 'Recibos', 'recibo'], ['admin', '/inventario/', 'Inventário', 'inventario'],
+  ];
+  const pode = area => EU && (EU.areas.includes('admin') || EU.areas.includes(area));
+  function cabecalho() {
+    document.body.prepend(
+      h('div', { class: 'topo' }, h('a', { class: 'marca', href: '/' }, 'CHOPP ', h('span', {}, 'BH'), ' · interno'),
+        EU ? h('div', { class: 'quem' }, EU.nome, h('button', { onclick: telaTrocarSenha }, 'senha'), h('button', { onclick: sair }, 'sair')) : ''),
+      EU ? h('nav', { class: 'menu' }, LINKS.filter(l => pode(l[0])).map(l => h('a', { href: l[1], class: l[3] === pagina ? 'ativo' : '' }, l[2]))) : '');
+    const ativo = $('.menu a.ativo'); if (ativo) ativo.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+  async function sair() { await api('sair', {}); location.reload(); }
+  function aviso(el, texto, tipo = 'erro') { el.replaceChildren(texto ? h('div', { class: 'msg ' + tipo }, texto) : ''); }
+  function faixaDemo() { return EU && EU.demo ? h('div', { class: 'demo' }, 'MODO DEMONSTRAÇÃO: nada é gravado de verdade. Os pedidos são exemplos.') : ''; }
+
+  // ---------- Login e senha ----------
+  function telaLogin(demo) {
+    const msg = h('div');
+    const u = h('input', { type: 'text', autocomplete: 'username', autocapitalize: 'none', placeholder: 'usuário' });
+    const s = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'senha' });
+    const form = h('form', { class: 'login', onsubmit: async ev => {
+      ev.preventDefault(); aviso(msg, '');
+      const r = await api('entrar', { usuario: u.value, senha: s.value });
+      if (r.ok) location.reload(); else aviso(msg, r.erro || 'Não deu certo.');
+    } },
+      h('h1', {}, 'Entrar'), h('p', { class: 'sub' }, 'Sistema interno da Chopp BH'),
+      demo ? h('div', { class: 'demo' }, 'Demonstração: qualquer usuário, senha "demo".') : '',
+      h('div', { class: 'bloco' }, h('div', { class: 'campo' }, h('label', {}, 'Usuário'), u), h('div', { class: 'campo' }, h('label', {}, 'Senha'), s)),
+      msg, h('button', { class: 'btn principal', type: 'submit' }, 'Entrar'));
+    raiz.replaceChildren(form); u.focus();
+  }
+  function telaTrocarSenha(obrigatoria) {
+    const msg = h('div');
+    const a = h('input', { type: 'password', autocomplete: 'current-password' });
+    const n = h('input', { type: 'password', autocomplete: 'new-password' });
+    const n2 = h('input', { type: 'password', autocomplete: 'new-password' });
+    raiz.replaceChildren(h('form', { class: 'login', onsubmit: async ev => {
+      ev.preventDefault();
+      if (n.value !== n2.value) return aviso(msg, 'As duas senhas novas estão diferentes.');
+      const r = await api('trocar-senha', { atual: a.value, nova: n.value });
+      if (r.ok) { aviso(msg, 'Senha trocada!', 'ok'); setTimeout(() => location.reload(), 900); } else aviso(msg, r.erro || 'Não deu certo.');
+    } },
+      h('h1', {}, 'Trocar senha'),
+      obrigatoria === true ? h('p', { class: 'sub' }, 'Primeiro acesso: troque a senha provisória por uma sua, com pelo menos 8 caracteres.') : '',
+      h('div', { class: 'bloco' },
+        h('div', { class: 'campo' }, h('label', {}, 'Senha atual'), a),
+        h('div', { class: 'campo' }, h('label', {}, 'Senha nova (mín. 8)'), n),
+        h('div', { class: 'campo' }, h('label', {}, 'Repita a senha nova'), n2)),
+      msg, h('button', { class: 'btn principal', type: 'submit' }, 'Salvar senha'),
+      obrigatoria === true ? '' : h('p', { style: 'margin-top:12px;text-align:center' }, h('a', { href: location.pathname, style: 'color:var(--cinza)' }, 'voltar'))));
+    a.focus();
+  }
+
+  // ---------- Quadro de pedidos ----------
+  async function telaPedidos() {
+    const lista = h('div', {}, 'Carregando…');
+    let filtro = 'abertos';
+    const filtros = h('div', { class: 'filtros' });
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Pedidos'), h('p', { class: 'sub' }, 'Em aberto primeiro. Toque em entregar ou recolher.'), filtros, lista);
+    const r = await api('pedidos');
+    if (!r.ok) return aviso(lista, r.erro || 'Erro ao carregar.');
+    const ordem = { 'a-entregar': 0, 'nao-entregue': 1, entregue: 2, recolhido: 3, cancelado: 4 };
+    const todos = (r.pedidos || []).sort((a, b) => (ordem[a.status] ?? 9) - (ordem[b.status] ?? 9) ||
+      String(a.status === 'entregue' ? a.recolha : a.entrega).localeCompare(String(b.status === 'entregue' ? b.recolha : b.entrega)));
+    const grupos = [['abertos', 'Em aberto', p => ['a-entregar', 'nao-entregue', 'entregue'].includes(p.status)],
+      ['a-entregar', 'A entregar', p => ['a-entregar', 'nao-entregue'].includes(p.status)],
+      ['entregue', 'A recolher', p => p.status === 'entregue'], ['todos', 'Todos', () => true]];
+    function desenhar() {
+      filtros.replaceChildren(...grupos.map(g => h('button', { class: g[0] === filtro ? 'sel' : '', onclick: () => { filtro = g[0]; desenhar(); } }, g[1])));
+      const fn = grupos.find(g => g[0] === filtro)[2];
+      const ps = todos.filter(fn);
+      lista.replaceChildren(ps.length ? '' : h('p', { class: 'sub' }, 'Nenhum pedido aqui.'), ...ps.map(p => {
+        const mapa = p.endereco ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.endereco) : null;
+        return h('div', { class: 'pedido ' + p.status },
+          h('div', { class: 'cab' }, h('span', { class: 'cod' }, p.codigo), h('span', { class: 'etq' }, STATUS[p.status] || p.status)),
+          h('div', { class: 'info' }, '📍 ', h('b', {}, p.endereco || p.bairro || '—'), p.endereco && p.bairro ? ` (${p.bairro})` : ''),
+          h('div', { class: 'info' }, '🚚 Entrega: ', h('b', {}, dataBR(p.entrega)), ' · ↩️ Recolha: ', h('b', {}, dataBR(p.recolha))),
+          p.levar ? h('div', { class: 'info' }, '📦 ', p.levar) : '',
+          h('div', { class: 'info' }, h('span', { class: 'etq ' + (p.pago ? 'pago' : 'naopago') }, p.pago ? 'Pago' : 'Não pago')),
+          p.obs ? h('div', { class: 'info' }, '📝 ', p.obs) : '',
+          h('div', { class: 'acoes' },
+            mapa ? h('a', { href: mapa, target: '_blank', rel: 'noopener' }, 'Mapa') : '',
+            ['a-entregar', 'nao-entregue'].includes(p.status) ? h('a', { class: 'cheio', href: '/delivery/entrega/?pedido=' + encodeURIComponent(p.codigo) }, 'Entregar') : '',
+            p.status === 'entregue' ? h('a', { class: 'cheio', href: '/delivery/recolha/?pedido=' + encodeURIComponent(p.codigo) }, 'Recolher') : ''));
+      }));
+    }
+    desenhar();
+  }
+
+  // ---------- Fichas ----------
+  async function telaFicha(ficha) {
+    const valores = {};
+    let foto = null;
+    let pedidos = [];
+    const msg = h('div');
+    const form = h('form', { onsubmit: e => e.preventDefault() });
+    const depende = [];
+    const preValor = new URLSearchParams(location.search).get('pedido');
+
+    if (ficha.blocos.some(b => b.campos.some(c => c.t === 'pedido'))) {
+      const r = await api('pedidos');
+      if (!r.ok) { raiz.replaceChildren(h('div', { class: 'msg erro' }, r.erro || 'Erro ao carregar pedidos.')); return; }
+      pedidos = r.pedidos || [];
+    }
+
+    function atualizarVisiveis() {
+      for (const [el, [k, v]] of depende) el.classList.toggle('escondido', valores[k] !== v);
+    }
+    function grupoOpcoes(c) {
+      const wrap = h('div', { class: 'opcoes' });
+      const marcar = v => { valores[c.k] = v; for (const b of wrap.children) b.classList.toggle('sel', b.dataset.v === v); atualizarVisiveis(); };
+      for (const [v, rot] of c.ops) wrap.append(h('button', { type: 'button', 'data-v': v, class: v === 'nao' || v === 'com' ? 'nao' : '', onclick: () => marcar(v) }, rot));
+      return wrap;
+    }
+    function campo(c) {
+      let ctl;
+      if (c.t === 'op') ctl = grupoOpcoes(c);
+      else if (c.t === 'texto') ctl = h(c.multi ? 'textarea' : 'input', { type: 'text', oninput: e => valores[c.k] = e.target.value });
+      else if (c.t === 'num' || c.t === 'din') ctl = h('input', { type: 'number', inputmode: c.t === 'din' ? 'decimal' : 'numeric', min: '0', step: c.t === 'din' ? '0.01' : '1', oninput: e => valores[c.k] = e.target.value });
+      else if (c.t === 'data') { valores[c.k] = hoje(); ctl = h('input', { type: 'date', value: hoje(), oninput: e => valores[c.k] = e.target.value }); }
+      else if (c.t === 'pedido') {
+        const ok = pedidos.filter(p => c.status.includes(p.status));
+        const info = h('div', { class: 'ajuda' });
+        const sel = h('select', { onchange: e => {
+          valores[c.k] = e.target.value;
+          const p = pedidos.find(x => x.codigo === e.target.value);
+          info.replaceChildren(p ? h('span', {}, (p.endereco || p.bairro || ''), ' · ', p.levar || '', c.mostraPago ? [' · ', h('span', { class: 'etq ' + (p.pago ? 'pago' : 'naopago') }, p.pago ? 'Pago' : 'Não pago')] : '') : '');
+        } }, h('option', { value: '' }, ok.length ? 'Escolha…' : 'Nenhum pedido disponível'), ok.map(p => h('option', { value: p.codigo }, `${p.codigo} · ${p.bairro || ''} · ${dataBR(c.status.includes('entregue') ? p.recolha : p.entrega)}`)));
+        ctl = h('div', {}, sel, info);
+        if (preValor && ok.some(p => p.codigo === preValor)) { sel.value = preValor; sel.dispatchEvent(new Event('change')); }
+      } else if (c.t === 'cilindros' || c.t === 'barris') {
+        valores[c.k] = [];
+        const linhas = h('div');
+        const add = () => {
+          const item = c.t === 'cilindros' ? { tipo: '', kg: '' } : { marca: '', litros: '', qtd: '' };
+          valores[c.k].push(item);
+          const sel = (k, ops) => h('select', { onchange: e => item[k] = e.target.value }, h('option', { value: '' }, '…'), ops.map(o => h('option', { value: o }, o)));
+          const linha = c.t === 'cilindros'
+            ? h('div', { class: 'linha-rep' }, sel('tipo', ['ferro', 'alumínio']), sel('kg', ['4 kg', '6 kg', '7 kg', '9 kg']))
+            : h('div', { class: 'linha-rep tres' }, h('input', { type: 'text', placeholder: 'marca', oninput: e => item.marca = e.target.value }), sel('litros', ['10 L', '20 L', '30 L', '50 L']), h('input', { type: 'number', inputmode: 'numeric', min: '0', placeholder: 'qtd', oninput: e => item.qtd = e.target.value }));
+          linha.append(h('button', { type: 'button', class: 'btn x', onclick: () => { valores[c.k].splice(valores[c.k].indexOf(item), 1); linha.remove(); } }, '×'));
+          linhas.append(linha);
+        };
+        ctl = h('div', {}, c.t === 'cilindros' ? h('div', { class: 'ajuda' }, 'Tipo e tamanho. Toque em "+" para mais de um.') : '', linhas,
+          h('button', { type: 'button', class: 'btn secundario pequeno', onclick: add }, c.t === 'cilindros' ? '+ cilindro' : '+ linha'));
+        add();
+      } else if (c.t === 'notas') {
+        const v = valores[c.k] = {};
+        const total = h('div', { class: 'total' }, 'Total: R$ 0,00');
+        const recalc = () => { let t = Number(String(v.moedas || 0).replace(',', '.')) || 0; for (const n of NOTAS) t += n * (parseInt(v['n' + n]) || 0); total.textContent = 'Total: ' + real(t); };
+        ctl = h('div', {}, h('div', { class: 'grade-notas' },
+          NOTAS.map(n => h('div', {}, h('label', {}, `Notas de R$ ${n}`), h('input', { type: 'number', inputmode: 'numeric', min: '0', placeholder: '0', oninput: e => { v['n' + n] = e.target.value; recalc(); } }))),
+          h('div', {}, h('label', {}, 'Moedas (R$)'), h('input', { type: 'number', inputmode: 'decimal', min: '0', step: '0.05', placeholder: '0,00', oninput: e => { v.moedas = e.target.value; recalc(); } }))), total);
+      } else if (c.t === 'foto') {
+        const prev = h('img', { class: 'foto-prev escondido', alt: '' });
+        const st = h('div', { class: 'ajuda' });
+        ctl = h('div', {}, h('input', { type: 'file', accept: 'image/*', capture: 'environment', onchange: async e => {
+          const f = e.target.files[0]; if (!f) return;
+          st.textContent = 'Preparando a foto…';
+          try { foto = await reduzir(f); prev.src = 'data:image/jpeg;base64,' + foto; prev.classList.remove('escondido'); st.textContent = 'Foto pronta.'; }
+          catch { st.textContent = 'Não consegui ler a foto. Tente de novo.'; foto = null; }
+        } }), st, prev);
+      } else if (c.t === 'link') {
+        const txt = 'Olá! Aqui estão as instruções de uso da sua chopeira da Chopp BH: ' + LINK_INSTRUCOES;
+        return h('div', { class: 'campo' }, h('span', { class: 'rot' }, 'Link de instruções da chopeira'),
+          h('div', { class: 'ajuda' }, LINK_INSTRUCOES),
+          h('a', { class: 'btn secundario', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: 'https://wa.me/?text=' + encodeURIComponent(txt), target: '_blank', rel: 'noopener' }, 'Mandar pelo WhatsApp'));
+      }
+      const el = h('div', { class: 'campo' }, h(c.t === 'op' || c.t === 'notas' || c.t === 'cilindros' || c.t === 'barris' ? 'span' : 'label', { class: 'rot' }, c.r, c.opcional ? ' (opcional)' : ''), c.ajuda ? h('div', { class: 'ajuda' }, c.ajuda) : '', ctl);
+      if (c.quando) depende.push([el, c.quando]);
+      return el;
+    }
+    for (const b of ficha.blocos) {
+      const bl = h('div', { class: 'bloco' }, h('h2', {}, b.t), b.campos.map(campo));
+      if (b.quando) depende.push([bl, b.quando]);
+      form.append(bl);
+    }
+    atualizarVisiveis();
+
+    function visivel(c, bloco) {
+      if (bloco.quando && valores[bloco.quando[0]] !== bloco.quando[1]) return false;
+      return !c.quando || valores[c.quando[0]] === c.quando[1];
+    }
+    function conferir() {
+      for (const b of ficha.blocos) for (const c of b.campos) {
+        if (!visivel(c, b) || c.opcional || c.t === 'link') continue;
+        if (c.t === 'foto') {
+          const obrig = c.obrig === true || (Array.isArray(c.obrig) && valores[c.obrig[0]] === c.obrig[1]);
+          if (obrig && !foto) return 'Falta: ' + c.r;
+          continue;
+        }
+        if (['notas', 'cilindros', 'barris'].includes(c.t)) continue;
+        const v = valores[c.k];
+        if (v == null || String(v).trim() === '') return 'Falta responder: ' + c.r;
+      }
+      return null;
+    }
+    const botao = h('button', { class: 'btn principal', type: 'button', onclick: async () => {
+      const falta = conferir();
+      if (falta) return aviso(msg, falta);
+      const dados = {};
+      for (const b of ficha.blocos) for (const c of b.campos) if (c.k && visivel(c, b)) dados[c.k] = valores[c.k];
+      if (ficha.tipo === 'entrega') dados.naoEntregue = valores.situacao === 'nao-entregue';
+      for (const k of ['cilindros', 'cheios']) if (Array.isArray(dados[k])) dados[k] = dados[k].filter(x => Object.values(x).some(Boolean));
+      botao.disabled = true; botao.textContent = 'Enviando…'; aviso(msg, '');
+      const r = await api('enviar', { tipo: ficha.tipo, dados, foto: foto ? { base64: foto } : undefined });
+      botao.disabled = false; botao.textContent = 'Enviar';
+      if (!r.ok) return aviso(msg, r.erro || 'Não deu certo. Tente de novo.');
+      raiz.replaceChildren(faixaDemo(), h('div', { class: 'msg ok' }, r.demo ? 'Demonstração: a ficha estaria salva (nada foi gravado).' : 'Ficha enviada e guardada! ✅'),
+        h('div', { class: 'cartoes' },
+          ficha.area === 'delivery' ? h('a', { href: '/delivery/pedidos/' }, h('b', {}, 'Ver pedidos'), h('span', {}, 'Voltar ao quadro')) : '',
+          h('a', { href: location.pathname }, h('b', {}, 'Nova ficha'), h('span', {}, ficha.titulo))));
+      document.querySelector('.enviar-fixo')?.remove();
+      scrollTo(0, 0);
+    } }, 'Enviar');
+
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, ficha.titulo),
+      h('p', { class: 'sub' }, 'Depois de enviar não dá para editar. Se errar, use "pedir correção" lá embaixo.'),
+      form, msg, rodapeCorrecao());
+    document.body.append(h('div', { class: 'enviar-fixo' }, botao));
+  }
+
+  function rodapeCorrecao() {
+    return h('div', { class: 'rodape-correcao' }, h('button', { type: 'button', onclick: telaCorrecao }, 'Errei numa ficha já enviada: pedir correção'));
+  }
+  function telaCorrecao() {
+    document.querySelector('.enviar-fixo')?.remove();
+    const msg = h('div');
+    const t = h('textarea', { placeholder: 'Ex.: no pedido P-014 marquei cilindro de 7 kg, mas era de 9 kg.' });
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Pedir correção'),
+      h('p', { class: 'sub' }, 'A correção só vale depois que o diretor aprovar.'),
+      h('div', { class: 'bloco' }, h('div', { class: 'campo' }, h('label', {}, 'O que precisa corrigir?'), t)), msg,
+      h('button', { class: 'btn principal', onclick: async () => {
+        if (!t.value.trim()) return aviso(msg, 'Escreva o que precisa corrigir.');
+        const r = await api('enviar', { tipo: 'correcao', dados: { texto: t.value, pagina } });
+        if (r.ok) raiz.replaceChildren(h('div', { class: 'msg ok' }, 'Pedido de correção enviado ao diretor.'), h('a', { class: 'btn secundario', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: location.pathname }, 'Voltar'));
+        else aviso(msg, r.erro || 'Não deu certo.');
+      } }, 'Enviar pedido de correção'));
+  }
+
+  // Reduz a foto para ~1600 px (JPEG) para enviar rápido pelo celular.
+  function reduzir(arquivo) {
+    return new Promise((ok, erro) => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 1600, esc = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(img.width * esc); cv.height = Math.round(img.height * esc);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(img.src);
+        ok(cv.toDataURL('image/jpeg', 0.72).split(',')[1]);
+      };
+      img.onerror = erro;
+      img.src = URL.createObjectURL(arquivo);
+    });
+  }
+
+  // ---------- Páginas simples ----------
+  function telaMenuBeerTruck() {
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Beer Truck · relatório do dia'), h('p', { class: 'sub' }, 'Escolha o que vai lançar.'),
+      h('div', { class: 'cartoes' },
+        h('a', { href: '/beertruck/relatorio/caixa/' }, h('b', {}, 'Caixa'), h('span', {}, 'Entrada e saída em notas e moedas, vaga e limpeza')),
+        h('a', { href: '/beertruck/relatorio/estoque/' }, h('b', {}, 'Estoque'), h('span', {}, 'Litros que saíram, barris abertos e esvaziados')),
+        pode('recibos') ? h('a', { href: '/beertruck/recibos/' }, h('b', {}, 'Recibos'), h('span', {}, 'Foto de recibo de qualquer despesa')) : ''));
+  }
+  function telaInventario() {
+    raiz.replaceChildren(h('h1', {}, 'Inventário'), h('div', { class: 'bloco' }, h('p', {}, 'Em breve. O diretor vai definir como será o inventário dos equipamentos.')));
+  }
+
+  // ---------- Início ----------
+  const AREA_PAGINA = { pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'admin' };
+  (async function iniciar() {
+    const r = await api('eu');
+    if (!r.ok) { cabecalho(); return telaLogin(r.demo); }
+    EU = r; cabecalho();
+    if (EU.trocar) return telaTrocarSenha(true);
+    if (!pode(AREA_PAGINA[pagina])) {
+      const primeiro = LINKS.find(l => pode(l[0]));
+      return raiz.replaceChildren(h('div', { class: 'msg erro' }, 'Você não tem acesso a esta página.'), primeiro ? h('a', { class: 'btn secundario', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: primeiro[1] }, 'Ir para ' + primeiro[2]) : '');
+    }
+    if (pagina === 'pedidos') return telaPedidos();
+    if (pagina === 'menu-beertruck') return telaMenuBeerTruck();
+    if (pagina === 'inventario') return telaInventario();
+    if (FICHAS[pagina]) return telaFicha(FICHAS[pagina]);
+  })();
+})();

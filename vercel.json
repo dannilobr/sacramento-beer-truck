@@ -2,8 +2,43 @@
   "buildCommand": "",
   "outputDirectory": ".",
   "routes": [
-    { "src": "/(.*)", "has": [{ "type": "host", "value": "mail.choppbh.com.br" }], "status": 307, "headers": { "Location": "https://mail.google.com/" } },
-    { "src": "/(.*)", "has": [{ "type": "host", "value": "sacramento-beer-truck.vercel.app" }], "status": 308, "headers": { "Location": "https://www.choppbh.com.br/$1" } },
-    { "handle": "filesystem" }
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "mail.choppbh.com.br"
+        }
+      ],
+      "status": 307,
+      "headers": {
+        "Location": "https://mail.google.com/"
+      }
+    },
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "sacramento-beer-truck.vercel.app"
+        }
+      ],
+      "status": 308,
+      "headers": {
+        "Location": "https://www.choppbh.com.br/$1"
+      }
+    },
+    {
+      "src": "/(delivery|beertruck|inventario|sistema|api)(/.*)?",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow",
+        "Referrer-Policy": "same-origin",
+        "X-Frame-Options": "DENY"
+      },
+      "continue": true
+    },
+    {
+      "handle": "filesystem"
+    }
   ]
 }

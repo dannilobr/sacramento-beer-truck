@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /delivery/
+Disallow: /beertruck/
+Disallow: /inventario/
+Disallow: /api/
+Disallow: /sistema/
 
 Sitemap: https://www.choppbh.com.br/sitemap.xml

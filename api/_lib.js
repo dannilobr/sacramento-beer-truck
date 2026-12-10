@@ -1,0 +1,156 @@
+// Sistema interno da Chopp BH (R-010). Funções comuns: login, GitHub e ponte com o Drive.
+// Nenhuma senha, chave ou dado de cliente fica neste arquivo: tudo vem das variáveis secretas da Vercel.
+//   SESSAO_SEGREDO  texto aleatório longo para assinar o login
+//   GITHUB_TOKEN    chave fine-grained (só Contents no sacramento-ia), criada pelo diretor
+//   GITHUB_REPO     ex.: dannilobr/sacramento-ia
+//   PONTE_URL       endereço do Apps Script do diretor (Drive)
+//   PONTE_SEGREDO   senha-ponte combinada com o Apps Script
+// Sem essas variáveis, fora da produção, o sistema roda em MODO DEMONSTRAÇÃO (nada é gravado).
+const crypto = require('crypto');
+
+const E = process.env;
+const PRODUCAO = E.VERCEL_ENV === 'production';
+const CONFIGURADO = !!(E.SESSAO_SEGREDO && E.GITHUB_TOKEN && E.GITHUB_REPO && E.PONTE_URL && E.PONTE_SEGREDO);
+const DEMO = !CONFIGURADO && !PRODUCAO;
+const SEGREDO = E.SESSAO_SEGREDO || (DEMO ? 'demonstracao-sem-valor' : '');
+const HORAS_SESSAO = 12;
+const MAX_ERROS = 5;
+const MINUTOS_BLOQUEIO = 15;
+
+const AREAS_POR_TIPO = {
+  entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery',
+  caixa: 'beertruck', 'estoque-praca': 'beertruck',
+  recibo: 'recibos', correcao: null,
+};
+
+function responder(res, status, corpo) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.end(JSON.stringify(corpo));
+}
+
+function b64url(buf) { return Buffer.from(buf).toString('base64url'); }
+
+function assinar(dados) {
+  const corpo = b64url(JSON.stringify(dados));
+  const sig = crypto.createHmac('sha256', SEGREDO).update(corpo).digest('base64url');
+  return corpo + '.' + sig;
+}
+
+function verificarAssinatura(token) {
+  if (!token || !SEGREDO) return null;
+  const [corpo, sig] = token.split('.');
+  if (!corpo || !sig) return null;
+  const esperado = crypto.createHmac('sha256', SEGREDO).update(corpo).digest('base64url');
+  const a = Buffer.from(sig), b = Buffer.from(esperado);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const dados = JSON.parse(Buffer.from(corpo, 'base64url').toString());
+    if (!dados.exp || Date.now() > dados.exp) return null;
+    return dados;
+  } catch { return null; }
+}
+
+function lerCookie(req, nome) {
+  const c = req.headers.cookie || '';
+  for (const parte of c.split(';')) {
+    const [k, ...v] = parte.trim().split('=');
+    if (k === nome) return v.join('=');
+  }
+  return null;
+}
+
+function gravarSessao(res, usuario) {
+  const dados = { u: usuario.usuario, n: usuario.nome, a: usuario.areas, t: !!usuario.trocar,
+    exp: Date.now() + HORAS_SESSAO * 3600e3 };
+  res.setHeader('Set-Cookie', `sessao=${assinar(dados)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${HORAS_SESSAO * 3600}`);
+  return dados;
+}
+
+function apagarSessao(res) {
+  res.setHeader('Set-Cookie', 'sessao=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0');
+}
+
+function sessao(req) { return verificarAssinatura(lerCookie(req, 'sessao')); }
+
+function podeUsar(s, area) {
+  if (!s) return false;
+  if (!area) return true;
+  return s.a.includes('admin') || s.a.includes(area);
+}
+
+// Senhas: scrypt com sal aleatório. Formato "scrypt$sal$hash".
+function gerarHash(senha) {
+  const sal = crypto.randomBytes(16).toString('hex');
+  const h = crypto.scryptSync(senha, sal, 64).toString('hex');
+  return `scrypt$${sal}$${h}`;
+}
+function conferirHash(senha, guardado) {
+  if (!guardado || !guardado.startsWith('scrypt$')) return false;
+  const [, sal, h] = guardado.split('$');
+  const calc = crypto.scryptSync(senha, sal, 64);
+  const ref = Buffer.from(h, 'hex');
+  return ref.length === calc.length && crypto.timingSafeEqual(ref, calc);
+}
+function iguais(a, b) {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+// Ponte com o Drive do diretor (Apps Script).
+async function ponte(acao, dados = {}) {
+  const r = await fetch(E.PONTE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ segredo: E.PONTE_SEGREDO, acao, ...dados }),
+    redirect: 'follow',
+  });
+  const txt = await r.text();
+  let j;
+  try { j = JSON.parse(txt); } catch { throw new Error('ponte: resposta inválida'); }
+  if (!j.ok) throw new Error('ponte: ' + (j.erro || 'erro'));
+  return j;
+}
+
+// GitHub (repositório privado sacramento-ia).
+const GH = 'https://api.github.com';
+function ghHeaders() {
+  return { Authorization: `Bearer ${E.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'choppbh-sistema-interno' };
+}
+async function ghLer(caminho) {
+  const r = await fetch(`${GH}/repos/${E.GITHUB_REPO}/contents/${encodeURI(caminho)}`, { headers: ghHeaders() });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('GitHub leitura ' + r.status);
+  const j = await r.json();
+  return { sha: j.sha, texto: Buffer.from(j.content, 'base64').toString('utf8') };
+}
+async function ghGravar(caminho, texto, mensagem, sha) {
+  const corpo = { message: mensagem, content: Buffer.from(texto, 'utf8').toString('base64') };
+  if (sha) corpo.sha = sha;
+  const r = await fetch(`${GH}/repos/${E.GITHUB_REPO}/contents/${encodeURI(caminho)}`, {
+    method: 'PUT', headers: { ...ghHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  if (r.status === 409 || r.status === 422) { const e = new Error('conflito'); e.conflito = true; throw e; }
+  if (!r.ok) throw new Error('GitHub gravação ' + r.status);
+  return r.json();
+}
+
+// Data e hora de Brasília.
+function agoraBR() {
+  const d = new Date();
+  const p = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(d); // 2026-12-10 14:30:05
+  return { iso: p.replace(' ', 'T') + '-03:00', dia: p.slice(0, 10), mes: p.slice(0, 7), carimbo: p.replace(' ', 'T').replace(/:/g, '-') };
+}
+
+function exigirPost(req, res) {
+  if (req.method !== 'POST') { responder(res, 405, { erro: 'Use POST.' }); return false; }
+  if (!CONFIGURADO && !DEMO) { responder(res, 503, { erro: 'Sistema ainda não ligado. Avise o diretor.' }); return false; }
+  return true;
+}
+
+module.exports = { E, DEMO, CONFIGURADO, PRODUCAO, MAX_ERROS, MINUTOS_BLOQUEIO, AREAS_POR_TIPO,
+  responder, gravarSessao, apagarSessao, sessao, podeUsar, gerarHash, conferirHash, iguais,
+  ponte, ghLer, ghGravar, agoraBR, exigirPost };
