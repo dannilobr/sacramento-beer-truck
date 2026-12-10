@@ -57,7 +57,14 @@
           { t: 'op', k: 'copos', r: 'Entregou os copos?', ops: SNNA },
         ] },
         { t: 'Instalação', quando: ['situacao', 'entregue'], campos: [
-          { t: 'op', k: 'tomada', r: 'Verificou a tomada ANTES de instalar?', ops: [['110', '110 V'], ['220', '220 V'], ['nao', 'Não verifiquei']] },
+          { t: 'op', k: 'tomada', r: 'Mediu a tomada com o medidor de tensão ANTES de instalar? Deu quanto?', ajuda: 'Use a tomadinha que mede a tensão.', ops: [['110', '110 V'], ['220', '220 V'], ['nao', 'Não medi']] },
+          { t: 'op', k: 'confirmouVoltagem', r: 'Confirmou a voltagem da tomada com o cliente?', ops: SN },
+          { t: 'op', k: 'transformador', r: 'Vai usar transformador?', ops: SN },
+          { t: 'aviso', k: 'avisoTransf', quando: ['transformador', 'sim'], texto: '⚠️ ATENÇÃO DOBRADA com o transformador. Ele tem ENTRADA e SAÍDA de 110 V e 220 V. A ENTRADA vai na tomada do local (a voltagem que você mediu). A SAÍDA tem que ser igual à chopeira: chopeira 220 V → saída 220 V; chopeira 110 V → saída 110 V. Sempre confira antes de ligar.' },
+          { t: 'op', k: 'transfEntrada', r: 'A ENTRADA do transformador está ligada na tomada de:', ops: [['110', '110 V'], ['220', '220 V']], quando: ['transformador', 'sim'] },
+          { t: 'op', k: 'transfSaida', r: 'A chopeira está ligada na SAÍDA de:', ops: [['110', '110 V'], ['220', '220 V']], quando: ['transformador', 'sim'] },
+          { t: 'aviso', k: 'avisoErroTransf', quando: ['transformador', 'sim'] },
+          { t: 'op', k: 'transfConfirmou', r: 'Conferiu entrada e saída ANTES de ligar a chopeira?', ops: SN, quando: ['transformador', 'sim'] },
           { t: 'op', k: 'testou', r: 'Testou o equipamento (gelando e servindo)?', ops: SN },
           { t: 'op', k: 'vazamento', r: 'Verificou se tem vazamento?', ops: [['sem', 'Sem vazamento'], ['com', 'Tem vazamento'], ['nao', 'Não verifiquei']] },
           { t: 'op', k: 'mangueiras', r: 'Mangueiras em bom estado e limpas?', ops: SN },
@@ -379,8 +386,20 @@
         avisos.avisoConsig.replaceChildren(t ? h('div', { class: 'msg ' + (t.startsWith('✅') ? 'ok' : 'erro') }, t) : '');
       }
     }
+    // Trava do transformador (diretor, 10/12): saída igual à chopeira, entrada igual à tomada medida.
+    function erroTransf() {
+      if (ficha.tipo === 'entrega' && valores.situacao === 'entregue' && valores.transformador === 'sim') {
+        if (valores.voltagem && valores.transfSaida && valores.transfSaida !== valores.voltagem)
+          return `⚠️ PARE: a chopeira é ${valores.voltagem} V e está na saída ${valores.transfSaida} V do transformador. Corrija antes de ligar!`;
+        if (['110', '220'].includes(valores.tomada) && valores.transfEntrada && valores.transfEntrada !== valores.tomada)
+          return `⚠️ PARE: a tomada mediu ${valores.tomada} V, mas a entrada do transformador está em ${valores.transfEntrada} V. Corrija antes de ligar!`;
+        if (valores.transfConfirmou === 'nao') return '⚠️ Confira a entrada e a saída do transformador antes de ligar a chopeira.';
+      }
+      return null;
+    }
     function atualizarVisiveis() {
       atualizarAvisos();
+      if (avisos.avisoErroTransf) { const e = erroTransf(); avisos.avisoErroTransf.replaceChildren(e ? h('div', { class: 'msg erro' }, e) : ''); }
       for (const [el, q, nao] of depende) el.classList.toggle('escondido', nao ? !condNao(q) : !cond(q));
     }
     function grupoOpcoes(c) {
@@ -445,7 +464,7 @@
           h('div', {}, h('label', {}, 'Moedas (R$)'), h('input', { type: 'number', inputmode: 'decimal', min: '0', step: '0.05', placeholder: '0,00', oninput: e => { v.moedas = e.target.value; recalc(); } }))), total);
       } else if (c.t === 'aviso') {
         const el = h('div', { class: 'campo' });
-        avisos[c.k] = el;
+        if (c.texto) el.append(h('div', { class: 'msg erro' }, c.texto)); else avisos[c.k] = el;
         if (c.quando) depende.push([el, c.quando]);
         if (c.quandoNao) depende.push([el, c.quandoNao, true]);
         return el;
@@ -485,6 +504,7 @@
       return !c.quando || cond(c.quando);
     }
     function conferir() {
+      const et = erroTransf(); if (et) return et;
       for (const b of ficha.blocos) for (const c of b.campos) {
         if (!visivel(c, b) || c.opcional || c.t === 'link' || c.t === 'aviso') continue;
         if (c.t === 'foto') {
