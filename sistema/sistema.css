@@ -55,3 +55,8 @@ main,.bloco,.campo{min-width:0}
 select{max-width:100%;min-width:0;text-overflow:ellipsis}
 input[type=file]{color:var(--cinza);font-size:15px;max-width:100%}
 .topo .quem{white-space:nowrap}
+h2.grupo{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--cinza);margin:18px 0 8px}
+.botoes-inicio{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.botoes-inicio a{display:flex;flex-direction:column;gap:4px;min-height:118px;background:var(--card);border:1px solid var(--borda);border-radius:var(--r);padding:14px;color:var(--txt);text-decoration:none}
+.botoes-inicio a:active{border-color:var(--gold);background:#241d08}
+.botoes-inicio .ic{font-size:30px;line-height:1}.botoes-inicio b{font-size:18px;color:var(--gold)}.botoes-inicio small{color:var(--cinza);font-size:13px;line-height:1.3}

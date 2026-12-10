@@ -29,7 +29,7 @@
       }
     },
     {
-      "src": "/(delivery|beertruck|inventario|sistema|api)(/.*)?",
+      "src": "/(interno|delivery|beertruck|inventario|sistema|api)(/.*)?",
       "headers": {
         "X-Robots-Tag": "noindex, nofollow",
         "Referrer-Policy": "same-origin",

@@ -152,12 +152,13 @@
 
   // ---------- Cabeçalho e menu ----------
   const LINKS = [
+    ['*', '/interno/', 'Início', 'inicio'],
     ['delivery', '/delivery/pedidos/', 'Pedidos', 'pedidos'], ['delivery', '/delivery/entrega/', 'Entrega', 'entrega'],
     ['delivery', '/delivery/recolha/', 'Recolha', 'recolha'], ['delivery', '/delivery/estoque/', 'Estoque total', 'estoque-semanal'],
     ['beertruck', '/beertruck/relatorio/caixa/', 'Caixa BT', 'caixa'], ['beertruck', '/beertruck/relatorio/estoque/', 'Estoque BT', 'estoque-praca'],
     ['recibos', '/beertruck/recibos/', 'Recibos', 'recibo'], ['admin', '/inventario/', 'Inventário', 'inventario'],
   ];
-  const pode = area => EU && (EU.areas.includes('admin') || EU.areas.includes(area));
+  const pode = area => !!EU && (area === '*' || EU.areas.includes('admin') || EU.areas.includes(area));
   function cabecalho() {
     document.body.prepend(
       h('div', { class: 'topo' }, h('a', { class: 'marca', href: '/' }, 'CHOPP ', h('span', {}, 'BH'), ' · interno'),
@@ -364,6 +365,7 @@
       if (!r.ok) return aviso(msg, r.erro || 'Não deu certo. Tente de novo.');
       raiz.replaceChildren(faixaDemo(), h('div', { class: 'msg ok' }, r.demo ? 'Demonstração: a ficha estaria salva (nada foi gravado).' : 'Ficha enviada e guardada! ✅'),
         h('div', { class: 'cartoes' },
+          h('a', { href: '/interno/' }, h('b', {}, 'Início'), h('span', {}, 'Voltar ao menu')),
           ficha.area === 'delivery' ? h('a', { href: '/delivery/pedidos/' }, h('b', {}, 'Ver pedidos'), h('span', {}, 'Voltar ao quadro')) : '',
           h('a', { href: location.pathname }, h('b', {}, 'Nova ficha'), h('span', {}, ficha.titulo))));
       document.querySelector('.enviar-fixo')?.remove();
@@ -410,6 +412,21 @@
     });
   }
 
+  // ---------- Menu inicial (/interno) ----------
+  const GRUPOS = [
+    ['Delivery', 'delivery', [['🚚', '/delivery/pedidos/', 'Pedidos', 'O que entregar e recolher hoje'], ['📦', '/delivery/entrega/', 'Entrega', 'Checklist da entrega'],
+      ['↩️', '/delivery/recolha/', 'Recolha', 'Checklist da recolha'], ['🛢️', '/delivery/estoque/', 'Estoque total', 'Contagem semanal e vasilhames']]],
+    ['Beer Truck', 'beertruck', [['💵', '/beertruck/relatorio/caixa/', 'Caixa do dia', 'Notas, moedas, vaga e limpeza'], ['🍺', '/beertruck/relatorio/estoque/', 'Estoque do dia', 'Litros e barris da praça']]],
+    ['Despesas', 'recibos', [['🧾', '/beertruck/recibos/', 'Recibos', 'Foto de recibo de qualquer despesa']]],
+    ['Diretor', 'admin', [['🗂️', '/inventario/', 'Inventário', 'Equipamentos (em breve)']]],
+  ];
+  function telaInicio() {
+    const blocos = GRUPOS.filter(g => pode(g[1])).map(g => h('div', {}, h('h2', { class: 'grupo' }, g[0]),
+      h('div', { class: 'botoes-inicio' }, g[2].map(([ic, url, rot, sub]) => h('a', { href: url }, h('span', { class: 'ic' }, ic), h('b', {}, rot), h('small', {}, sub))))));
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Olá, ' + EU.nome), h('p', { class: 'sub' }, 'O que você vai fazer agora?'), ...blocos,
+      h('p', { class: 'sub', style: 'margin-top:20px' }, 'Dica: salve esta página na tela inicial do celular.'));
+  }
+
   // ---------- Páginas simples ----------
   function telaMenuBeerTruck() {
     raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Beer Truck · relatório do dia'), h('p', { class: 'sub' }, 'Escolha o que vai lançar.'),
@@ -423,16 +440,17 @@
   }
 
   // ---------- Início ----------
-  const AREA_PAGINA = { pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'admin' };
+  const AREA_PAGINA = { inicio: '*', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'admin' };
   (async function iniciar() {
     const r = await api('eu');
     if (!r.ok) { cabecalho(); return telaLogin(r.demo); }
     EU = r; cabecalho();
     if (EU.trocar) return telaTrocarSenha(true);
     if (!pode(AREA_PAGINA[pagina])) {
-      const primeiro = LINKS.find(l => pode(l[0]));
+      const primeiro = LINKS.find(l => l[0] !== '*' && pode(l[0])) || LINKS[0];
       return raiz.replaceChildren(h('div', { class: 'msg erro' }, 'Você não tem acesso a esta página.'), primeiro ? h('a', { class: 'btn secundario', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: primeiro[1] }, 'Ir para ' + primeiro[2]) : '');
     }
+    if (pagina === 'inicio') return telaInicio();
     if (pagina === 'pedidos') return telaPedidos();
     if (pagina === 'menu-beertruck') return telaMenuBeerTruck();
     if (pagina === 'inventario') return telaInventario();

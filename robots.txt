@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /interno/
 Disallow: /delivery/
 Disallow: /beertruck/
 Disallow: /inventario/
