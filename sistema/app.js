@@ -274,7 +274,24 @@
     const lista = h('div', {}, 'Carregando…');
     let filtro = 'abertos';
     const filtros = h('div', { class: 'filtros' });
-    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Pedidos'), h('p', { class: 'sub' }, 'Em aberto primeiro. Toque em entregar ou recolher.'), filtros, lista);
+    // Filtro por data (diretor, 11/12): vale a data de entrega e a de recolha do pedido.
+    const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const somaDias = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+    let periodo = 'todas', diaEscolhido = '';
+    const filtrosData = h('div', { class: 'filtros' });
+    const campoDia = h('input', { type: 'date', class: 'dia-filtro', 'aria-label': 'Escolher dia',
+      onchange: () => { diaEscolhido = campoDia.value; periodo = diaEscolhido ? 'dia' : 'todas'; desenhar(); } });
+    function faixaDatas() {
+      const hoje = somaDias(0);
+      if (periodo === 'hoje') return [hoje, hoje];
+      if (periodo === 'amanha') return [somaDias(1), somaDias(1)];
+      if (periodo === 'semana') return [hoje, somaDias(6)];
+      if (periodo === 'dia' && diaEscolhido) return [diaEscolhido, diaEscolhido];
+      return null;
+    }
+    const naFaixa = (p, f) => !f || [p.entrega, p.recolha].some(d => d && d >= f[0] && d <= f[1]);
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Pedidos'), h('p', { class: 'sub' }, 'Em aberto primeiro. Toque em entregar ou recolher.'), filtros,
+      h('p', { class: 'sub rotulo-filtro' }, '📅 Data (entrega ou recolha)'), filtrosData, lista);
     const r = await api('pedidos');
     if (!r.ok) return aviso(lista, r.erro || 'Erro ao carregar.');
     const ordem = { 'a-entregar': 0, 'nao-entregue': 1, entregue: 2, recolhido: 3, cancelado: 4 };
@@ -285,9 +302,15 @@
       ['entregue', 'A recolher', p => p.status === 'entregue'], ['todos', 'Todos', () => true]];
     function desenhar() {
       filtros.replaceChildren(...grupos.map(g => h('button', { class: g[0] === filtro ? 'sel' : '', onclick: () => { filtro = g[0]; desenhar(); } }, g[1])));
+      const DATAS = [['todas', 'Todas as datas'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Próximos 7 dias']];
+      if (periodo !== 'dia') campoDia.value = '';
+      filtrosData.replaceChildren(...DATAS.map(d => h('button', { class: d[0] === periodo ? 'sel' : '',
+        onclick: () => { periodo = d[0]; diaEscolhido = ''; desenhar(); } }, d[1])), campoDia);
+      campoDia.classList.toggle('sel', periodo === 'dia');
       const fn = grupos.find(g => g[0] === filtro)[2];
-      const ps = todos.filter(fn);
-      lista.replaceChildren(ps.length ? '' : h('p', { class: 'sub' }, 'Nenhum pedido aqui.'), ...ps.map(p => {
+      const faixa = faixaDatas();
+      const ps = todos.filter(p => fn(p) && naFaixa(p, faixa));
+      lista.replaceChildren(ps.length ? '' : h('p', { class: 'sub' }, faixa ? 'Nenhum pedido nessa data.' : 'Nenhum pedido aqui.'), ...ps.map(p => {
         const mapa = p.endereco ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.endereco) : null;
         return h('div', { class: 'pedido ' + p.status },
           h('div', { class: 'cab' }, h('span', { class: 'cod' }, p.codigo), h('span', { class: 'etq' }, STATUS[p.status] || p.status)),
