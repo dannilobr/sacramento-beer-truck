@@ -207,8 +207,13 @@
   const linkApple = end => 'https://maps.apple.com/?dirflg=d&daddr=' + encodeURIComponent(end);
   const linkZap = tel => { const d = String(tel).replace(/\D/g, ''); return 'https://wa.me/' + (d.length <= 11 ? '55' + d : d); };
   const fora = { target: '_blank', rel: 'noopener' };
-  const botoesMapa = end => [h('a', { href: linkGoogle(end), ...fora }, 'Google Maps'), h('a', { href: linkWaze(end), ...fora }, 'Waze'),
-    IPHONE ? h('a', { href: linkApple(end), ...fora }, 'Mapas') : ''];
+  // Ícone + nome em cada atalho (diretor, 11/12): Google Maps, Waze, Ligar, WhatsApp.
+  const ico = nome => h('img', { class: 'ico', src: '/sistema/icones/' + nome + '.svg', alt: '' });
+  const botoesMapa = end => [h('a', { class: 'com-ico', href: linkGoogle(end), ...fora }, ico('google-maps'), 'Google Maps'),
+    h('a', { class: 'com-ico', href: linkWaze(end), ...fora }, ico('waze'), 'Waze'),
+    IPHONE ? h('a', { class: 'com-ico', href: linkApple(end), ...fora }, ico('apple-mapas'), 'Mapas') : ''];
+  const botaoLigar = tel => h('a', { class: 'com-ico', href: 'tel:' + String(tel).replace(/[^\d+]/g, '') }, ico('telefone'), 'Ligar');
+  const botaoZap = tel => h('a', { class: 'com-ico zap', href: linkZap(tel), ...fora }, ico('whatsapp'), 'WhatsApp');
 
   // Tempo em BH para o entregador se prevenir (diretor, 11/12). Fonte: MET Norway, via /api/clima.
   const CLIMA = [[/thunder/, '⛈️', 'Trovoadas'], [/heavyrain/, '🌧️', 'Chuva forte'], [/lightrain|lightsleet/, '🌦️', 'Chuva fraca'], [/showers/, '🌦️', 'Pancadas de chuva'],
@@ -274,7 +279,7 @@
 
   // ---------- Cabeçalho e menu ----------
   const LINKS = [
-    ['*', '/interno/', 'Início', 'inicio'],
+    ['*', '/interno/', 'Início', 'inicio'], ['*', '/interno/tutorial/', '📖 Tutorial', 'tutorial'],
     ['delivery', '/delivery/pedidos/', 'Pedidos', 'pedidos'], ['delivery', '/delivery/rota/', 'Rota', 'rota'], ['delivery', '/delivery/entrega/', 'Entrega', 'entrega'],
     ['delivery', '/delivery/recolha/', 'Recolha', 'recolha'], ['delivery', '/delivery/estoque/', 'Estoque total', 'estoque-semanal'],
     ['beertruck', '/beertruck/relatorio/caixa/', 'Caixa BT', 'caixa'], ['beertruck', '/beertruck/relatorio/estoque/', 'Estoque BT', 'estoque-praca'],
@@ -351,7 +356,7 @@
       return null;
     }
     const naFaixa = (p, f) => !f || [p.entrega, p.recolha].some(d => d && d >= f[0] && d <= f[1]);
-    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Pedidos'), cartaoClima(), h('p', { class: 'sub' }, 'Em aberto primeiro. Toque em entregar ou recolher.'), filtros,
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Pedidos'), cartaoClima(), h('p', { class: 'sub' }, 'Em aberto primeiro. Toque em "Iniciar entrega" ou "Iniciar recolha".'), filtros,
       h('p', { class: 'sub rotulo-filtro' }, '📅 Data (entrega ou recolha)'), filtrosData, lista);
     const r = await api('pedidos');
     if (!r.ok) return aviso(lista, r.erro || 'Erro ao carregar.');
@@ -375,8 +380,8 @@
         return h('div', { class: 'pedido ' + p.status },
           h('div', { class: 'cab' }, h('span', { class: 'cod' }, p.codigo), h('span', { class: 'etq' }, STATUS[p.status] || p.status)),
           p.nomeCliente || p.telefone ? h('div', { class: 'info' }, '👤 ', h('b', {}, p.nomeCliente || 'Cliente'),
-            p.telefone ? [' · ', h('a', { href: linkZap(p.telefone), ...fora, title: 'Abrir no WhatsApp' }, '💬 ' + p.telefone)] : '') : '',
-          h('div', { class: 'info' }, '📍 ', p.endereco ? h('a', { href: linkGoogle(p.endereco), ...fora, title: 'Abrir no mapa' }, p.endereco) : h('b', {}, p.bairro || '—'),
+            p.telefone ? [' · ', h('a', { class: 'tel-zap', href: linkZap(p.telefone), ...fora, title: 'Abrir no WhatsApp' }, ico('whatsapp'), ' WhatsApp ' + p.telefone)] : '') : '',
+          h('div', { class: 'info' }, p.endereco ? [ico('google-maps'), ' ', h('a', { href: linkGoogle(p.endereco), ...fora, title: 'Abrir no Google Maps' }, p.endereco)] : ['📍 ', h('b', {}, p.bairro || '—')],
             p.endereco && p.bairro ? ` (${p.bairro})` : ''),
           h('div', { class: 'info' }, '🚚 Entrega: ', h('b', {}, dataBR(p.entrega)), ' · ↩️ Recolha: ', h('b', {}, dataBR(p.recolha))),
           p.levar ? h('div', { class: 'info' }, '📦 ', p.levar) : '',
@@ -386,9 +391,10 @@
           p.obs ? h('div', { class: 'info' }, '📝 ', p.obs) : '',
           h('div', { class: 'acoes' },
             p.endereco ? botoesMapa(p.endereco) : '',
-            p.telefone ? h('a', { href: 'tel:' + p.telefone.replace(/[^\d+]/g, '') }, 'Ligar') : '',
-            ['a-entregar', 'nao-entregue'].includes(p.status) ? h('a', { class: 'cheio', href: '/delivery/entrega/?pedido=' + encodeURIComponent(p.codigo) }, 'Entregar') : '',
-            p.status === 'entregue' ? h('a', { class: 'cheio', href: '/delivery/recolha/?pedido=' + encodeURIComponent(p.codigo) }, 'Recolher') : ''));
+            p.telefone ? botaoLigar(p.telefone) : '',
+            p.telefone ? botaoZap(p.telefone) : '',
+            ['a-entregar', 'nao-entregue'].includes(p.status) ? h('a', { class: 'cheio', href: '/delivery/entrega/?pedido=' + encodeURIComponent(p.codigo) }, temRascunho('entrega', p.codigo) ? '▶️ Continuar entrega' : '▶️ Iniciar entrega') : '',
+            p.status === 'entregue' ? h('a', { class: 'cheio', href: '/delivery/recolha/?pedido=' + encodeURIComponent(p.codigo) }, temRascunho('recolha', p.codigo) ? '▶️ Continuar recolha' : '▶️ Iniciar recolha') : ''));
       }));
     }
     desenhar();
@@ -478,7 +484,7 @@
       const r = await api(q);
       botao.disabled = false; botao.textContent = 'Calcular a melhor rota';
       if (!r.ok) return aviso(saida, r.erro || 'Não deu certo.');
-      if (!r.paradas.length) return saida.replaceChildren(h('div', { class: 'bloco' }, 'Nenhuma entrega ou recolha com endereço neste dia.'),
+      if (!r.paradas.some(p => p.tipo !== 'retirada')) return saida.replaceChildren(r.paradas.length ? h('div', { class: 'msg ok' }, 'Só retirada na garagem: ' + r.paradas.map(p => p.codigo).join(', ') + '. Prepare e deixe na garagem.') : '',h('div', { class: 'bloco' }, 'Nenhuma entrega ou recolha com endereço neste dia.'),
         r.semEndereco && r.semEndereco.length ? h('div', { class: 'msg erro' }, 'Sem endereço na ficha: ' + r.semEndereco.join(', ')) : '');
       const pico = r.melhorSaida && /^(0[7-8]h|17h|18h|19h)/.test(r.melhorSaida);
       saida.replaceChildren(
@@ -487,27 +493,96 @@
           pico ? h('div', { class: 'ajuda' }, 'Atenção: é horário de pico.') : '') : '',
         h('div', { class: 'bloco' }, h('h2', {}, 'Ordem das paradas'),
           h('ol', { class: 'rota' }, h('li', { class: 'base' }, h('b', {}, r.origemGps ? 'Saída: onde você está' : 'Saída da base')),
-            r.paradas.map(p => h('li', {}, h('b', {}, `${p.codigo} · ${p.tipo === 'entrega' ? 'ENTREGA' : 'RECOLHA'}`),
-              h('div', {}, p.endereco ? h('a', { href: linkGoogle(p.endereco), ...fora }, p.endereco) : p.bairro),
-              h('div', { class: 'ajuda' }, `${km(p.km)} km · ${p.min} min desde a parada anterior`),
+            r.paradas.filter(p => p.tipo !== 'retirada').map(p => h('li', {}, h('b', {}, `${p.codigo} · ${p.tipo === 'entrega' ? 'ENTREGA' : 'RECOLHA'}`),
+              h('div', {}, p.endereco ? [ico('google-maps'), ' ', h('a', { href: linkGoogle(p.endereco), ...fora }, p.endereco)] : p.bairro),
+              p.achado ? h('div', { class: 'ajuda' }, 'No mapa: ' + p.achado) : '',
+              h('div', { class: 'ajuda' }, `${km(p.km)} km` + (p.min != null ? ` · ${p.min} min` : ' (aprox.)') + ' desde a parada anterior'),
               p.endereco ? h('div', { class: 'acoes mini' }, botoesMapa(p.endereco)) : '')),
-            h('li', { class: 'base' }, h('b', {}, r.origemGps ? 'Volta ao ponto de saída' : 'Volta para a base'), h('div', { class: 'ajuda' }, `${km(r.voltaKm)} km · ${r.voltaMin} min`))),
-          h('div', { class: 'total' }, `Total: ${km(r.kmTotal)} km · cerca de ${r.minutosTotal} min dirigindo`)),
+            h('li', { class: 'base' }, h('b', {}, r.terminaNaBase ? 'Volta para a base' : 'Volta ao ponto de saída'),
+              r.voltaKm != null ? h('div', { class: 'ajuda' }, `${km(r.voltaKm)} km · ${r.voltaMin} min`) : ''),
+            r.paradas.filter(p => p.tipo === 'retirada').map(p => h('li', { class: 'base garagem' }, h('b', {}, `${p.codigo} · RETIRADA NA GARAGEM`),
+              h('div', { class: 'ajuda' }, 'Não é parada de carro: preparar o pedido e deixar na garagem para o cliente buscar.')))),
+          r.kmTotal != null ? h('div', { class: 'total' }, `Total: ${km(r.kmTotal)} km · cerca de ${r.minutosTotal} min dirigindo`) : ''),
+        r.conferirEndereco && r.conferirEndereco.length ? h('div', { class: 'msg erro' }, '⚠️ Não achei no mapa de BH (conferir o endereço na ficha): ' + r.conferirEndereco.join(', ')) : '',
         r.semEndereco && r.semEndereco.length ? h('div', { class: 'msg erro' }, 'Ficaram fora (sem endereço na ficha): ' + r.semEndereco.join(', ')) : '',
-        h('a', { class: 'btn principal', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: r.mapa, target: '_blank', rel: 'noopener' }, '🗺️ Abrir a rota inteira no Google Maps'),
+        r.mapa ? h('a', { class: 'btn principal com-ico', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: r.mapa, target: '_blank', rel: 'noopener' }, ico('google-maps'), 'Abrir a rota inteira no Google Maps') : '',
         h('p', { class: 'sub', style: 'margin-top:8px' }, 'O Waze e o Mapas do iPhone levam a um endereço por vez: use os botões de cada parada, na ordem.'),
-        h('p', { class: 'sub', style: 'margin-top:10px' }, 'Começa pelo ponto mais longe e volta pelos mais perto, com o menor caminho. Picos usuais em BH: 7h–9h e 17h–19h30.'));
+        h('p', { class: 'sub', style: 'margin-top:10px' }, 'Regra: vai primeiro ao ponto mais longe da base e volta pelos mais próximos entre si, terminando na base. Retirada na garagem fica por último. Picos usuais em BH: 7h–9h e 17h–19h30.'));
     } }, 'Calcular a melhor rota');
     raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Melhor rota'), cartaoClima(),
       h('p', { class: 'sub' }, 'Marque as paradas e o sistema monta o caminho mais rápido, fugindo do pico.'),
       h('div', { class: 'bloco' }, h('div', { class: 'campo' }, h('label', {}, 'Dia'), dia), listaParadas),
       h('div', { class: 'bloco' }, h('label', { class: 'rotulo' }, 'Sair de onde?'), escolhaOrigem,
-        h('div', { class: 'ajuda' }, 'O caminho termina de volta no ponto de saída.')),
+        h('div', { class: 'ajuda' }, 'O caminho termina na base (garagem). Pedido de retirada não vira parada: fica por último, para preparar na garagem.')),
       botao, h('div', { style: 'margin-top:14px' }, saida));
   }
 
+  // ---------- Tutorial (diretor, 11/12). REGRA: toda mudança no sistema atualiza este passo a passo e as fotos
+  // (SISTEMA-INTERNO.md §0). As fotos são da tela de DEMONSTRAÇÃO (sem dado de cliente), em /sistema/tutorial/.
+  const TUTORIAL_VERSAO = 'v1.7 · 11/12/2026';
+  const TUTORIAL = [
+    { area: '*', titulo: '1. Entrar e instalar no celular', img: '01-entrar', passos: [
+      'Abra choppbh.com.br/interno e digite o seu usuário e a senha que o diretor passou.',
+      'No primeiro acesso o sistema pede para criar uma senha sua (pelo menos 8 letras/números). Guarde bem.',
+      'Para virar um "aplicativo": no iPhone, toque em Compartilhar → "Adicionar à Tela de Início". No Android, menu ⋮ → "Adicionar à tela inicial".',
+      'Errou a senha 5 vezes? Espere 15 minutos ou peça ao diretor para liberar.'] },
+    { area: '*', titulo: '2. Tela de início e clima', img: '02-inicio', passos: [
+      'O cartão do clima mostra a temperatura agora em BH, máxima e mínima, e as próximas horas.',
+      'Se vier chuva ou raio, aparecem avisos: levar capa e lona, cuidado com piso molhado, não montar ao ar livre com trovoada.',
+      'Os cartões levam para cada parte do sistema. O menu de cima também.'] },
+    { area: 'delivery', titulo: '3. Pedidos', img: '03-pedidos', passos: [
+      'Mostra os pedidos em aberto primeiro. Use os botões para filtrar: Em aberto, A entregar, A recolher, Todos.',
+      'Filtre por data: Hoje, Amanhã, Próximos 7 dias ou escolha um dia no 📅.',
+      'Toque no endereço para abrir no Google Maps. Botões com ícone: Google Maps, Waze, Ligar e WhatsApp (abre a conversa com o cliente).',
+      'Para começar, toque em "▶️ Iniciar entrega" (ou "▶️ Iniciar recolha").'] },
+    { area: 'delivery', titulo: '4. Checklist de entrega', img: '04-entrega', passos: [
+      'O pedido já vem escolhido. Responda na ordem: conseguiu entregar, pagamento (se faltar receber, receba ANTES de montar), chopeira, barris, gás, instalação e orientação ao cliente.',
+      'Fotos obrigatórias: número da chopeira (etiqueta CH-…) e chopeira instalada. Comprovante quando receber.',
+      'O progresso é salvo sozinho neste celular. Pode tocar em "💾 Salvar" quando quiser. Se sair da tela, volte em Pedidos → "▶️ Continuar entrega".',
+      'No fim, toque em "✅ Entregar". Aparece "Tem certeza?": confira e toque em "Sim, enviar". Se faltar algo, o sistema avisa o que é.'] },
+    { area: 'delivery', titulo: '5. Confirmação antes de enviar', img: '05-confirmar', passos: [
+      'Depois de enviar não dá para editar. Se errar, use "Errei numa ficha já enviada: pedir correção" no fim da tela.',
+      'Enviou sem internet ou deu erro? O progresso continua salvo: é só tentar de novo.'] },
+    { area: 'delivery', titulo: '6. Checklist de recolha', img: '06-recolha', passos: [
+      'Em Pedidos, no pedido "Entregue · a recolher", toque em "▶️ Iniciar recolha".',
+      'Confira o número da chopeira (tem que ser a mesma instalada), teste, esgote e limpe antes de desmontar.',
+      'Anote o que recolheu, o chope que sobrou e o consignado (cobrar ou devolver, o sistema diz qual).',
+      'No fim, "✅ Recolher" → "Sim, enviar".'] },
+    { area: 'delivery', titulo: '7. Melhor rota do dia', img: '07-rota', passos: [
+      'Escolha o dia. As entregas e recolhas do dia já vêm marcadas; desmarque as que não vai fazer. Em "Outros pedidos em aberto" dá para incluir mais.',
+      'Escolha de onde sai: "📍 Onde estou agora" (libere a localização quando o celular pedir) ou "🏠 Da base".',
+      'Toque em "Calcular a melhor rota". A regra: vai primeiro ao ponto MAIS LONGE da base e volta pelos mais próximos entre si, terminando na base.',
+      'Retirada na garagem (o cliente busca) não é parada de carro: aparece por último, para deixar o pedido pronto na garagem.',
+      'Em cada parada há os botões Google Maps e Waze. O botão grande abre a rota inteira no Google Maps.',
+      'Se aparecer "conferir endereço", o endereço da ficha não foi achado no mapa: avise o diretor ou o Baco.'] },
+    { area: 'delivery', titulo: '8. Estoque total', img: '08-estoque', passos: [
+      'Uma vez por semana: conte barris cheios, vazios, cilindros e chopeiras e envie.'] },
+    { area: 'beertruck', titulo: '9. Beer Truck: caixa e estoque', img: '', passos: [
+      'Caixa BT: no fim da praça, conte as notas e moedas de entrada e saída e envie.',
+      'Estoque BT: o que saiu e o que voltou do caminhão.'] },
+  ];
+  function telaTutorial() {
+    const itens = TUTORIAL.filter(t => pode(t.area));
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Tutorial'),
+      h('p', { class: 'sub' }, 'Passo a passo para usar o sistema. Toque em cada parte para abrir. Atualizado: ' + TUTORIAL_VERSAO + '.'),
+      h('div', { class: 'tutorial' }, itens.map((t, i) => h('details', { class: 'bloco tut', open: i === 0 },
+        h('summary', {}, t.titulo),
+        h('ol', {}, t.passos.map(p => h('li', {}, p))),
+        t.img ? h('img', { class: 'tut-img', src: '/sistema/tutorial/' + t.img + '.png', alt: 'Tela: ' + t.titulo, loading: 'lazy' }) : ''))),
+      h('p', { class: 'sub' }, 'Dúvida que não está aqui? Fale com o diretor.'));
+  }
+
+  // ---------- Rascunho da ficha (diretor, 11/12): o progresso fica salvo NESTE celular até enviar ----------
+  const chaveRasc = (tipo, cod) => 'chopp-rasc:' + tipo + ':' + (cod || '');
+  const lerLS = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+  const gravarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+  const apagarLS = k => { try { localStorage.removeItem(k); } catch { /* sem armazenamento */ } };
+  const temRascunho = (tipo, cod) => !!lerLS(chaveRasc(tipo, cod));
+  const horaBR = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
   // ---------- Fichas ----------
   async function telaFicha(ficha) {
+    const setters = {}; // k -> função que repõe o valor salvo no rascunho
     const valores = {};
     const fotos = {};
     let pedidos = [];
@@ -570,6 +645,7 @@
     function grupoOpcoes(c) {
       const wrap = h('div', { class: 'opcoes' });
       const marcar = v => { valores[c.k] = v; for (const b of wrap.children) b.classList.toggle('sel', b.dataset.v === v); atualizarVisiveis(); };
+      setters[c.k] = marcar;
       for (const [v, rot] of c.ops) wrap.append(h('button', { type: 'button', 'data-v': v, class: v === 'nao' || v === 'com' ? 'nao' : '', onclick: () => marcar(v) }, rot));
       return wrap;
     }
@@ -578,7 +654,8 @@
       if (c.t === 'op') ctl = grupoOpcoes(c);
       else if (c.t === 'texto') ctl = h(c.multi ? 'textarea' : 'input', { type: 'text', oninput: e => valores[c.k] = e.target.value });
       else if (c.t === 'num' || c.t === 'din') ctl = h('input', { type: 'number', inputmode: c.t === 'din' ? 'decimal' : 'numeric', min: '0', step: c.t === 'din' ? '0.01' : '1', oninput: e => valores[c.k] = e.target.value });
-      else if (c.t === 'data') { valores[c.k] = hoje(); ctl = campoData(hoje(), v => { valores[c.k] = v; }); }
+      else if (c.t === 'data') { valores[c.k] = hoje(); ctl = campoData(hoje(), v => { valores[c.k] = v; }); setters[c.k] = v => { ctl.definir(v); valores[c.k] = v; }; }
+      if (['texto', 'num', 'din'].includes(c.t)) { const el0 = ctl; setters[c.k] = v => { el0.value = v; valores[c.k] = v; }; }
       else if (c.t === 'pedido') {
         const ok = pedidos.filter(p => c.status.includes(p.status));
         const info = h('div', { class: 'ajuda' });
@@ -593,31 +670,36 @@
           atualizarVisiveis();
         } }, h('option', { value: '' }, ok.length ? 'Escolha…' : 'Nenhum pedido disponível'), ok.map(p => h('option', { value: p.codigo }, `${p.codigo} · ${p.bairro || ''} · ${dataBR(c.status.includes('entregue') ? p.recolha : p.entrega)}`)));
         ctl = h('div', {}, sel, info);
+        setters[c.k] = v => { if (ok.some(p => p.codigo === v)) { sel.value = v; sel.dispatchEvent(new Event('change')); } };
         if (preValor && ok.some(p => p.codigo === preValor)) { sel.value = preValor; sel.dispatchEvent(new Event('change')); }
       } else if (c.t === 'cilindros' || c.t === 'barris') {
         valores[c.k] = [];
         const linhas = h('div');
-        const add = () => {
-          const item = c.t === 'cilindros' ? { tipo: '', kg: '' } : { marca: '', litros: '', qtd: '' };
+        const add = (ini) => {
+          const item = Object.assign(c.t === 'cilindros' ? { tipo: '', kg: '' } : { marca: '', litros: '', qtd: '' }, ini || {});
           valores[c.k].push(item);
-          const sel = (k, ops) => h('select', { onchange: e => item[k] = e.target.value }, h('option', { value: '' }, '…'), ops.map(o => h('option', { value: o }, o)));
+          const sel = (k, ops) => { const el = h('select', { onchange: e => item[k] = e.target.value }, h('option', { value: '' }, '…'), ops.map(o => h('option', { value: o }, o))); el.value = item[k] || ''; return el; };
           const linha = c.t === 'cilindros'
             ? h('div', { class: 'linha-rep' }, sel('tipo', ['ferro', 'alumínio']), sel('kg', ['4 kg', '6 kg', '7 kg', '9 kg']))
-            : h('div', { class: 'linha-rep tres' }, h('input', { type: 'text', placeholder: 'marca', oninput: e => item.marca = e.target.value }), sel('litros', ['10 L', '15 L', '20 L', '30 L', '50 L']), h('input', { type: 'number', inputmode: 'numeric', min: '0', placeholder: 'qtd', oninput: e => item.qtd = e.target.value }));
+            : h('div', { class: 'linha-rep tres' }, h('input', { type: 'text', placeholder: 'marca', value: item.marca, oninput: e => item.marca = e.target.value }), sel('litros', ['10 L', '15 L', '20 L', '30 L', '50 L']), h('input', { type: 'number', inputmode: 'numeric', min: '0', placeholder: 'qtd', value: item.qtd, oninput: e => item.qtd = e.target.value }));
           linha.append(h('button', { type: 'button', class: 'btn x', onclick: () => { valores[c.k].splice(valores[c.k].indexOf(item), 1); linha.remove(); } }, '×'));
           linhas.append(linha);
         };
         ctl = h('div', {}, c.t === 'cilindros' ? h('div', { class: 'ajuda' }, 'Tipo e tamanho. Toque em "+" para mais de um.') : '', linhas,
-          h('button', { type: 'button', class: 'btn secundario pequeno', onclick: add }, c.t === 'cilindros' ? '+ cilindro' : '+ linha'));
+          h('button', { type: 'button', class: 'btn secundario pequeno', onclick: () => add() }, c.t === 'cilindros' ? '+ cilindro' : '+ linha'));
         add();
+        setters[c.k] = lista => { if (!Array.isArray(lista) || !lista.length) return; valores[c.k] = []; linhas.replaceChildren(); lista.forEach(x => add(x)); };
       } else if (c.t === 'tamanhos') {
         const v = valores[c.k] = {};
+        const ligar = {};
+        setters[c.k] = salvo => { for (const [t, q] of Object.entries(salvo || {})) if (ligar[t]) ligar[t](q); };
         ctl = h('div', { class: 'tamanhos' }, [10, 15, 20, 30, 50].map(t => {
           const qtd = h('input', { type: 'number', inputmode: 'numeric', min: '1', placeholder: 'quantos?', class: 'escondido', oninput: e => { v[t + 'L'] = e.target.value; } });
           const marca = h('button', { type: 'button', class: 'marca', onclick: () => {
             const ligado = !marca.classList.contains('sel'); marca.classList.toggle('sel', ligado); qtd.classList.toggle('escondido', !ligado);
             if (ligado) { v[t + 'L'] = v[t + 'L'] || '1'; qtd.value = v[t + 'L']; qtd.focus(); } else { delete v[t + 'L']; }
           } }, h('span', { class: 'v' }, '✓'), ` ${t} L`);
+          ligar[t + 'L'] = q => { marca.classList.add('sel'); qtd.classList.remove('escondido'); v[t + 'L'] = q; qtd.value = q; };
           return h('div', { class: 'linha-tam' }, marca, qtd);
         }));
       } else if (c.t === 'notas') {
@@ -631,7 +713,9 @@
         const dica = h('div', { class: 'ajuda' });
         const alerta = h('div');
         avisos['ch_' + c.k] = { dica, alerta, modo: c.modo, k: c.k };
-        ctl = h('div', {}, dica, h('input', { type: 'text', inputmode: 'text', placeholder: 'Ex.: CH-05 (duas: CH-05, CH-12)', oninput: e => { valores[c.k] = normCH(e.target.value).join(', '); atualizarVisiveis(); } }), alerta);
+        const entrada = h('input', { type: 'text', inputmode: 'text', placeholder: 'Ex.: CH-05 (duas: CH-05, CH-12)', oninput: e => { valores[c.k] = normCH(e.target.value).join(', '); atualizarVisiveis(); } });
+        setters[c.k] = v => { entrada.value = v; valores[c.k] = v; atualizarVisiveis(); };
+        ctl = h('div', {}, dica, entrada, alerta);
       } else if (c.t === 'aviso') {
         const el = h('div', { class: 'campo' });
         if (c.texto) el.append(h('div', { class: 'msg erro' }, c.texto)); else avisos[c.k] = el;
@@ -642,10 +726,11 @@
         const kf = c.k || 'foto';
         const prev = h('img', { class: 'foto-prev escondido', alt: '' });
         const st = h('div', { class: 'ajuda' });
+        setters['foto:' + kf] = b64 => { fotos[kf] = b64; prev.src = 'data:image/jpeg;base64,' + b64; prev.classList.remove('escondido'); st.textContent = 'Foto guardada no rascunho.'; };
         ctl = h('div', {}, h('input', { type: 'file', accept: 'image/*', capture: 'environment', onchange: async e => {
           const f = e.target.files[0]; if (!f) return;
           st.textContent = 'Preparando a foto…';
-          try { fotos[kf] = await reduzir(f); prev.src = 'data:image/jpeg;base64,' + fotos[kf]; prev.classList.remove('escondido'); st.textContent = 'Foto pronta.'; }
+          try { fotos[kf] = await reduzir(f); prev.src = 'data:image/jpeg;base64,' + fotos[kf]; prev.classList.remove('escondido'); st.textContent = 'Foto pronta.'; salvarRascunho(); }
           catch { st.textContent = 'Não consegui ler a foto. Tente de novo.'; delete fotos[kf]; }
         } }), st, prev);
       } else if (c.t === 'link') {
@@ -661,12 +746,42 @@
       if (c.quandoNao) depende.push([el, c.quandoNao, true]);
       return el;
     }
+    // Rascunho: guarda as respostas e as fotos neste celular a cada mudança e no botão "Salvar progresso".
+    const usaRasc = ['entrega', 'recolha'].includes(ficha.tipo);
+    const statusRasc = h('div', { class: 'status-rasc' });
+    let timerRasc = null, carregando = false;
+    function salvarRascunho(manual) {
+      if (!usaRasc || carregando) return;
+      const cod = valores.pedido || preValor || '';
+      const k = chaveRasc(ficha.tipo, cod);
+      const okDados = gravarLS(k, { em: Date.now(), valores });
+      const okFotos = gravarLS(k + ':fotos', fotos);
+      if (!okFotos) apagarLS(k + ':fotos');
+      if (preValor && cod !== preValor) { apagarLS(chaveRasc(ficha.tipo, preValor)); apagarLS(chaveRasc(ficha.tipo, preValor) + ':fotos'); }
+      statusRasc.textContent = !okDados ? '⚠️ Este celular não deixou salvar o progresso.' :
+        (manual ? '💾 Progresso salvo às ' : 'Salvo automaticamente às ') + horaBR(Date.now()) + (okFotos ? '' : ' (as fotos não couberam: tire de novo se sair da tela)');
+    }
+    const salvarDepois = () => { clearTimeout(timerRasc); timerRasc = setTimeout(() => salvarRascunho(false), 700); };
+    form.addEventListener('input', salvarDepois); form.addEventListener('change', salvarDepois); form.addEventListener('click', salvarDepois);
+    function apagarRascunho() { const k = chaveRasc(ficha.tipo, valores.pedido || preValor || ''); apagarLS(k); apagarLS(k + ':fotos'); if (preValor) { apagarLS(chaveRasc(ficha.tipo, preValor)); apagarLS(chaveRasc(ficha.tipo, preValor) + ':fotos'); } }
+
     for (const b of ficha.blocos) {
       const bl = h('div', { class: 'bloco' }, h('h2', {}, b.t), b.campos.map(campo));
       if (b.quando) depende.push([bl, b.quando]);
       form.append(bl);
     }
     atualizarVisiveis();
+    let avisoRasc = '';
+    const salvo = usaRasc ? lerLS(chaveRasc(ficha.tipo, preValor || '')) : null;
+    if (salvo && salvo.valores) {
+      carregando = true;
+      for (const b of ficha.blocos) for (const c of b.campos) if (c.k && setters[c.k] && salvo.valores[c.k] != null) setters[c.k](salvo.valores[c.k]);
+      for (const [kf, b64] of Object.entries(lerLS(chaveRasc(ficha.tipo, preValor || '') + ':fotos') || {})) if (setters['foto:' + kf]) setters['foto:' + kf](b64);
+      carregando = false;
+      atualizarVisiveis();
+      avisoRasc = h('div', { class: 'msg ok' }, `Continuando de onde parou (salvo às ${horaBR(salvo.em)}). `,
+        h('button', { type: 'button', class: 'link', onclick: () => { if (confirm('Apagar o que foi preenchido e começar do zero?')) { apagarRascunho(); location.reload(); } } }, 'Começar do zero'));
+    }
 
     function visivel(c, bloco) {
       if (bloco.quando && !cond(bloco.quando)) return false;
@@ -694,9 +809,24 @@
       }
       return null;
     }
-    const botao = h('button', { class: 'btn principal', type: 'button', onclick: async () => {
+    const rotuloFinal = () => ficha.tipo === 'entrega' ? (valores.situacao === 'nao-entregue' ? 'Enviar' : '✅ Entregar')
+      : ficha.tipo === 'recolha' ? '✅ Recolher' : 'Enviar';
+    // Confirmação antes de enviar (diretor, 11/12): "Tem certeza? Preencheu todos os campos?"
+    function confirmarEnvio() {
       const falta = conferir();
-      if (falta) return aviso(msg, falta);
+      if (falta) { aviso(msg, falta); msg.scrollIntoView({ block: 'center' }); return; }
+      aviso(msg, '');
+      const nFotos = Object.keys(fotos).length;
+      const fechar = () => caixa.remove();
+      const caixa = h('div', { class: 'aviso-app', onclick: e => { if (e.target === caixa) fechar(); } }, h('div', { class: 'aviso-app-cx' },
+        h('b', {}, 'Tem certeza que quer ' + (ficha.tipo === 'entrega' ? (valores.situacao === 'nao-entregue' ? 'enviar como NÃO ENTREGUE' : 'finalizar a ENTREGA') : ficha.tipo === 'recolha' ? 'finalizar a RECOLHA' : 'enviar') + '?'),
+        h('p', {}, 'Preencheu todos os campos e conferiu as fotos? Depois de enviar não dá para editar.'),
+        valores.pedido ? h('p', { class: 'ajuda' }, `Pedido ${valores.pedido} · ${nFotos} foto(s)`) : '',
+        h('button', { class: 'btn principal', onclick: () => { fechar(); enviarFicha(); } }, 'Sim, enviar'),
+        h('button', { class: 'btn secundario', onclick: fechar }, 'Voltar e conferir')));
+      document.body.append(caixa);
+    }
+    async function enviarFicha() {
       const dados = {};
       for (const b of ficha.blocos) for (const c of b.campos) if (c.k && c.t !== 'aviso' && c.t !== 'foto' && visivel(c, b)) dados[c.k] = valores[c.k];
       const enviarFotos = {};
@@ -705,8 +835,9 @@
       for (const k of ['cilindros', 'cheios']) if (Array.isArray(dados[k])) dados[k] = dados[k].filter(x => Object.values(x).some(Boolean));
       botao.disabled = true; botao.textContent = 'Enviando…'; aviso(msg, '');
       const r = await api('enviar', { tipo: ficha.tipo, dados, fotos: enviarFotos });
-      botao.disabled = false; botao.textContent = 'Enviar';
-      if (!r.ok) return aviso(msg, r.erro || 'Não deu certo. Tente de novo.');
+      botao.disabled = false; botao.textContent = rotuloFinal();
+      if (!r.ok) { salvarRascunho(true); return aviso(msg, (r.erro || 'Não deu certo. Tente de novo.') + ' O progresso continua salvo.'); }
+      apagarRascunho();
       raiz.replaceChildren(faixaDemo(), h('div', { class: 'msg ok' }, r.demo ? 'Demonstração: a ficha estaria salva (nada foi gravado).' : 'Ficha enviada e guardada! ✅'),
         h('div', { class: 'cartoes' },
           h('a', { href: '/interno/' }, h('b', {}, 'Início'), h('span', {}, 'Voltar ao menu')),
@@ -714,12 +845,15 @@
           h('a', { href: location.pathname }, h('b', {}, 'Nova ficha'), h('span', {}, ficha.titulo))));
       document.querySelector('.enviar-fixo')?.remove();
       scrollTo(0, 0);
-    } }, 'Enviar');
+    }
+    const botao = h('button', { class: 'btn principal', type: 'button', onclick: confirmarEnvio }, rotuloFinal());
+    form.addEventListener('click', () => setTimeout(() => { if (!botao.disabled) botao.textContent = rotuloFinal(); }, 0));
+    const botaoSalvar = usaRasc ? h('button', { class: 'btn secundario', type: 'button', onclick: () => salvarRascunho(true) }, '💾 Salvar') : '';
 
-    raiz.replaceChildren(faixaDemo(), h('h1', {}, ficha.titulo),
-      h('p', { class: 'sub' }, 'Depois de enviar não dá para editar. Se errar, use "pedir correção" lá embaixo.'),
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, ficha.titulo + (preValor ? ' · ' + preValor : '')), avisoRasc,
+      h('p', { class: 'sub' }, usaRasc ? 'Vá preenchendo na ordem. O progresso fica salvo neste celular: se sair da tela, é só voltar em "Continuar". No fim, toque em ' + (ficha.tipo === 'entrega' ? '"Entregar"' : '"Recolher"') + '.' : 'Depois de enviar não dá para editar. Se errar, use "pedir correção" lá embaixo.'),
       form, msg, rodapeCorrecao());
-    document.body.append(h('div', { class: 'enviar-fixo' }, botao));
+    document.body.append(h('div', { class: 'enviar-fixo' + (usaRasc ? ' duplo' : '') }, h('div', { class: 'linha-botoes' }, botaoSalvar, botao), statusRasc));
   }
 
   function rodapeCorrecao() {
@@ -763,6 +897,7 @@
     ['Beer Truck', 'beertruck', [['💵', '/beertruck/relatorio/caixa/', 'Caixa do dia', 'Notas, moedas, vaga e limpeza'], ['🍺', '/beertruck/relatorio/estoque/', 'Estoque do dia', 'Litros e barris da praça']]],
     ['Despesas', 'recibos', [['🧾', '/beertruck/recibos/', 'Recibos', 'Foto de recibo de qualquer despesa']]],
     ['Diretor', 'admin', [['🗂️', '/inventario/', 'Inventário', 'Equipamentos (em breve)']]],
+    ['Ajuda', '*', [['📖', '/interno/tutorial/', 'Tutorial', 'Passo a passo de como usar o sistema']]],
   ];
   function telaInicio() {
     const blocos = GRUPOS.filter(g => pode(g[1])).map(g => h('div', {}, h('h2', { class: 'grupo' }, g[0]),
@@ -809,7 +944,7 @@
   }
 
   // ---------- Início ----------
-  const AREA_PAGINA = { inicio: '*', rota: 'delivery', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'admin' };
+  const AREA_PAGINA = { inicio: '*', tutorial: '*', rota: 'delivery', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'admin' };
   (async function iniciar() {
     const r = await api('eu');
     if (!r.ok) { cabecalho(); return telaLogin(r.demo); }
@@ -823,6 +958,7 @@
     if (pagina === 'inicio') return telaInicio();
     if (pagina === 'pedidos') return telaPedidos();
     if (pagina === 'rota') return telaRota();
+    if (pagina === 'tutorial') return telaTutorial();
     if (pagina === 'menu-beertruck') return telaMenuBeerTruck();
     if (pagina === 'inventario') return telaInventario();
     if (FICHAS[pagina]) return telaFicha(FICHAS[pagina]);

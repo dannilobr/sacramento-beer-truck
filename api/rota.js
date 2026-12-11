@@ -17,8 +17,9 @@ module.exports = async (req, res) => {
       paradas: [
         { n: 1, codigo: 'P-902', tipo: 'recolha', bairro: 'Buritis (exemplo)', endereco: 'Endereço de exemplo, 200', km: 14.2, min: 31 },
         { n: 2, codigo: 'P-901', tipo: 'entrega', bairro: 'Savassi (exemplo)', endereco: 'Endereço de exemplo, 100', km: 6.8, min: 18 },
+        { n: 3, codigo: 'P-903', tipo: 'retirada', bairro: 'Garagem / base', endereco: '', km: 0, min: 0 },
       ],
-      semEndereco: [], kmTotal: 29.5, minutosTotal: 68, voltaKm: 8.5, voltaMin: 19, melhorSaida: '10h',
+      semEndereco: [], conferirEndereco: [], terminaNaBase: true, kmTotal: 29.5, minutosTotal: 68, voltaKm: 8.5, voltaMin: 19, melhorSaida: '10h',
       comparacao: [{ saida: '08h', minutos: 92 }, { saida: '10h', minutos: 68 }, { saida: '14h', minutos: 71 }, { saida: '17h30', minutos: 104 }],
       mapa: 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=Pra%C3%A7a+Sete+BH&destination=Pra%C3%A7a+Sete+BH&waypoints=Buritis+BH%7CSavassi+BH' });
   }
@@ -28,9 +29,11 @@ module.exports = async (req, res) => {
     const paradas = [];
     for (const p of pedidos) {
       const aberto = ['a-entregar', 'nao-entregue', 'entregue'].includes(p.status);
-      const tipo = p.status === 'entregue' ? 'recolha' : 'entrega';
+      // Retirada (o cliente busca na garagem/base) não é parada de carro: vai por último (regra da rota, SISTEMA-INTERNO.md §2A).
+      const retirada = /retirada|cliente busca/i.test([p.bairro, p.levar, p.obs].join(' '));
+      const tipo = p.status === 'entregue' ? 'recolha' : retirada ? 'retirada' : 'entrega';
       const entra = escolhidos.length ? (aberto && escolhidos.includes(p.codigo))
-        : (tipo === 'entrega' ? ['a-entregar', 'nao-entregue'].includes(p.status) && p.entrega === dia : p.status === 'entregue' && p.recolha === dia);
+        : (tipo !== 'recolha' ? ['a-entregar', 'nao-entregue'].includes(p.status) && p.entrega === dia : p.status === 'entregue' && p.recolha === dia);
       if (entra) paradas.push({ codigo: p.codigo, cliente: p.cliente, bairro: p.bairro, tipo });
     }
     if (!paradas.length) return L.responder(res, 200, { ok: true, dia, paradas: [], semEndereco: [] });
