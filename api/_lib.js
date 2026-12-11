@@ -114,7 +114,7 @@ async function ponte(acao, dados = {}) {
   const txt = await r.text();
   let j;
   try { j = JSON.parse(txt); } catch { throw new Error('ponte: resposta inválida'); }
-  if (!j.ok) throw new Error('ponte: ' + (j.erro || 'erro'));
+  if (!j.ok) throw new Error('ponte: ' + (j.erro || 'erro') + (j.erro === 'acesso negado' ? ' (tamanho da senha-ponte: ' + String(E.PONTE_SEGREDO || '').length + ', esperado 72)' : ''));
   return j;
 }
 
