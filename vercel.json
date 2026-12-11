@@ -3,6 +3,13 @@
   "outputDirectory": ".",
   "routes": [
     {
+      "src": "/sacrapacks-site(?:/(.*))?",
+      "status": 308,
+      "headers": {
+        "Location": "https://www.sacrapacks.com.br/$1"
+      }
+    },
+    {
       "src": "/(.*)",
       "has": [
         {
