@@ -425,11 +425,57 @@
   // ---------- Melhor rota do dia (diretor, 10/12) ----------
   const km = v => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   function telaRota() {
-    const dia = campoData(hoje());
+    // O entregador escolhe quais pedidos entram na rota e de onde sai (diretor, 11/12).
     const saida = h('div');
+    const listaParadas = h('div', { class: 'paradas-escolha' }, h('span', { class: 'ajuda' }, 'Carregando os pedidos…'));
+    const marcados = new Set();
+    let todosPedidos = [];
+    let origem = 'gps';
+    const dia = campoData(hoje(), () => desenharParadas(true));
+    const tipoDe = p => p.status === 'entregue' ? 'RECOLHA' : 'ENTREGA';
+    const doDia = (p, d) => (['a-entregar', 'nao-entregue'].includes(p.status) && p.entrega === d) || (p.status === 'entregue' && p.recolha === d);
+    const linhaParada = p => h('label', { class: 'parada-op' },
+      h('input', { type: 'checkbox', checked: marcados.has(p.codigo), onchange: e => { e.target.checked ? marcados.add(p.codigo) : marcados.delete(p.codigo); contar(); } }),
+      h('span', {}, h('b', {}, `${p.codigo} · ${tipoDe(p)}`), h('small', {}, [p.nomeCliente, p.bairro].filter(Boolean).join(' · ') || '—',
+        ' · ', tipoDe(p) === 'RECOLHA' ? 'recolha ' + dataBR(p.recolha) : 'entrega ' + dataBR(p.entrega))));
+    const contador = h('div', { class: 'ajuda' });
+    function contar() { contador.textContent = marcados.size ? `${marcados.size} parada(s) marcada(s).` : 'Marque pelo menos uma parada.'; }
+    function desenharParadas(reiniciar) {
+      const d = dia.valor || hoje();
+      const abertos = todosPedidos.filter(p => ['a-entregar', 'nao-entregue', 'entregue'].includes(p.status));
+      const doDiaL = abertos.filter(p => doDia(p, d)), outros = abertos.filter(p => !doDia(p, d));
+      if (reiniciar) { marcados.clear(); doDiaL.forEach(p => marcados.add(p.codigo)); }
+      listaParadas.replaceChildren(
+        h('h2', {}, 'Paradas do dia ' + dataBR(d)),
+        doDiaL.length ? h('div', {}, doDiaL.map(linhaParada)) : h('p', { class: 'ajuda' }, 'Nenhuma entrega ou recolha marcada para este dia.'),
+        outros.length ? h('details', { class: 'outros-pedidos' }, h('summary', {}, `Outros pedidos em aberto (${outros.length}) · marque para incluir`), outros.map(linhaParada)) : '',
+        contador);
+      contar();
+    }
+    api('pedidos').then(r => {
+      if (!r || !r.ok) return listaParadas.replaceChildren(h('div', { class: 'msg erro' }, (r && r.erro) || 'Não consegui carregar os pedidos.'));
+      todosPedidos = r.pedidos || [];
+      desenharParadas(true);
+    });
+    const escolhaOrigem = h('div', { class: 'filtros' });
+    function desenharOrigem() {
+      escolhaOrigem.replaceChildren(...[['gps', '📍 Onde estou agora'], ['base', '🏠 Da base']].map(([k, t]) =>
+        h('button', { type: 'button', class: k === origem ? 'sel' : '', onclick: () => { origem = k; desenharOrigem(); } }, t)));
+    }
+    desenharOrigem();
+    const posicao = () => new Promise((ok, erro) => {
+      if (!navigator.geolocation) return erro(new Error('Este celular não informa a localização.'));
+      navigator.geolocation.getCurrentPosition(p => ok(p.coords.latitude.toFixed(5) + ',' + p.coords.longitude.toFixed(5)),
+        () => erro(new Error('Não consegui pegar a sua localização. Libere a localização para o site ou escolha "Da base".')), { enableHighAccuracy: true, timeout: 15000 });
+    });
     const botao = h('button', { class: 'btn principal', onclick: async () => {
-      botao.disabled = true; botao.textContent = 'Calculando…'; saida.replaceChildren();
-      const r = await api('rota?dia=' + encodeURIComponent(dia.valor || hoje()));
+      saida.replaceChildren();
+      if (!marcados.size) return aviso(saida, 'Marque pelo menos uma parada.');
+      botao.disabled = true; botao.textContent = origem === 'gps' ? 'Pegando sua localização…' : 'Calculando…';
+      let q = 'rota?dia=' + encodeURIComponent(dia.valor || hoje()) + '&pedidos=' + encodeURIComponent([...marcados].join(','));
+      try { if (origem === 'gps') { q += '&origem=' + encodeURIComponent(await posicao()); botao.textContent = 'Calculando…'; } }
+      catch (e) { botao.disabled = false; botao.textContent = 'Calcular a melhor rota'; return aviso(saida, e.message); }
+      const r = await api(q);
       botao.disabled = false; botao.textContent = 'Calcular a melhor rota';
       if (!r.ok) return aviso(saida, r.erro || 'Não deu certo.');
       if (!r.paradas.length) return saida.replaceChildren(h('div', { class: 'bloco' }, 'Nenhuma entrega ou recolha com endereço neste dia.'),
@@ -440,21 +486,24 @@
           h('div', { class: 'ajuda' }, 'Tempo previsto com trânsito: ', r.comparacao.map(c => `${c.saida} → ${c.minutos} min`).join(' · ')),
           pico ? h('div', { class: 'ajuda' }, 'Atenção: é horário de pico.') : '') : '',
         h('div', { class: 'bloco' }, h('h2', {}, 'Ordem das paradas'),
-          h('ol', { class: 'rota' }, h('li', { class: 'base' }, h('b', {}, 'Saída da base')),
+          h('ol', { class: 'rota' }, h('li', { class: 'base' }, h('b', {}, r.origemGps ? 'Saída: onde você está' : 'Saída da base')),
             r.paradas.map(p => h('li', {}, h('b', {}, `${p.codigo} · ${p.tipo === 'entrega' ? 'ENTREGA' : 'RECOLHA'}`),
               h('div', {}, p.endereco ? h('a', { href: linkGoogle(p.endereco), ...fora }, p.endereco) : p.bairro),
               h('div', { class: 'ajuda' }, `${km(p.km)} km · ${p.min} min desde a parada anterior`),
               p.endereco ? h('div', { class: 'acoes mini' }, botoesMapa(p.endereco)) : '')),
-            h('li', { class: 'base' }, h('b', {}, 'Volta para a base'), h('div', { class: 'ajuda' }, `${km(r.voltaKm)} km · ${r.voltaMin} min`))),
+            h('li', { class: 'base' }, h('b', {}, r.origemGps ? 'Volta ao ponto de saída' : 'Volta para a base'), h('div', { class: 'ajuda' }, `${km(r.voltaKm)} km · ${r.voltaMin} min`))),
           h('div', { class: 'total' }, `Total: ${km(r.kmTotal)} km · cerca de ${r.minutosTotal} min dirigindo`)),
         r.semEndereco && r.semEndereco.length ? h('div', { class: 'msg erro' }, 'Ficaram fora (sem endereço na ficha): ' + r.semEndereco.join(', ')) : '',
         h('a', { class: 'btn principal', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: r.mapa, target: '_blank', rel: 'noopener' }, '🗺️ Abrir a rota inteira no Google Maps'),
         h('p', { class: 'sub', style: 'margin-top:8px' }, 'O Waze e o Mapas do iPhone levam a um endereço por vez: use os botões de cada parada, na ordem.'),
         h('p', { class: 'sub', style: 'margin-top:10px' }, 'Começa pelo ponto mais longe e volta pelos mais perto, com o menor caminho. Picos usuais em BH: 7h–9h e 17h–19h30.'));
     } }, 'Calcular a melhor rota');
-    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Melhor rota do dia'),
-      h('p', { class: 'sub' }, 'Junta as entregas e recolhas do dia na ordem que gasta menos gasolina e foge do pico.'),
-      cartaoClima(), h('div', { class: 'bloco' }, h('div', { class: 'campo' }, h('label', {}, 'Dia'), dia)), botao, h('div', { style: 'margin-top:14px' }, saida));
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Melhor rota'), cartaoClima(),
+      h('p', { class: 'sub' }, 'Marque as paradas e o sistema monta o caminho mais rápido, fugindo do pico.'),
+      h('div', { class: 'bloco' }, h('div', { class: 'campo' }, h('label', {}, 'Dia'), dia), listaParadas),
+      h('div', { class: 'bloco' }, h('label', { class: 'rotulo' }, 'Sair de onde?'), escolhaOrigem,
+        h('div', { class: 'ajuda' }, 'O caminho termina de volta no ponto de saída.')),
+      botao, h('div', { style: 'margin-top:14px' }, saida));
   }
 
   // ---------- Fichas ----------

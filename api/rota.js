@@ -1,4 +1,4 @@
-// GET /api/rota?dia=AAAA-MM-DD  -> melhor rota do dia (entregas + recolhas), calculada pelo Google Maps na ponte do Drive
+// GET /api/rota?dia=AAAA-MM-DD[&pedidos=P-001,P-002][&origem=lat,lng]  -> melhor rota (pedidos marcados ou todos do dia) (entregas + recolhas), calculada pelo Google Maps na ponte do Drive
 const L = require('./_lib');
 
 module.exports = async (req, res) => {
@@ -7,6 +7,10 @@ module.exports = async (req, res) => {
   if (s.t) return L.responder(res, 403, { erro: 'Troque a senha provisória primeiro.', trocar: true });
   const dia = String((req.query || {}).dia || new URL(req.url, 'http://x').searchParams.get('dia') || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return L.responder(res, 400, { erro: 'Escolha o dia.' });
+  const q = k => String((req.query || {})[k] || new URL(req.url, 'http://x').searchParams.get(k) || '');
+  // Pedidos marcados pelo entregador (diretor, 11/12) e ponto de saída pelo GPS do celular (opcional).
+  const escolhidos = q('pedidos').split(',').map(x => x.trim()).filter(Boolean).slice(0, 20);
+  const origem = /^-?\d{1,2}\.\d{1,6},-?\d{1,3}\.\d{1,6}$/.test(q('origem')) ? q('origem') : '';
 
   if (L.DEMO) {
     return L.responder(res, 200, { ok: true, demo: true, dia,
@@ -23,13 +27,16 @@ module.exports = async (req, res) => {
     const pedidos = arq ? (JSON.parse(arq.texto).pedidos || []) : [];
     const paradas = [];
     for (const p of pedidos) {
-      if (['a-entregar', 'nao-entregue'].includes(p.status) && p.entrega === dia) paradas.push({ codigo: p.codigo, cliente: p.cliente, bairro: p.bairro, tipo: 'entrega' });
-      else if (p.status === 'entregue' && p.recolha === dia) paradas.push({ codigo: p.codigo, cliente: p.cliente, bairro: p.bairro, tipo: 'recolha' });
+      const aberto = ['a-entregar', 'nao-entregue', 'entregue'].includes(p.status);
+      const tipo = p.status === 'entregue' ? 'recolha' : 'entrega';
+      const entra = escolhidos.length ? (aberto && escolhidos.includes(p.codigo))
+        : (tipo === 'entrega' ? ['a-entregar', 'nao-entregue'].includes(p.status) && p.entrega === dia : p.status === 'entregue' && p.recolha === dia);
+      if (entra) paradas.push({ codigo: p.codigo, cliente: p.cliente, bairro: p.bairro, tipo });
     }
     if (!paradas.length) return L.responder(res, 200, { ok: true, dia, paradas: [], semEndereco: [] });
-    const r = await L.ponte('rota', { dia, paradas });
+    const r = await L.ponte('rota', { dia, paradas, origem });
     delete r.ok;
-    return L.responder(res, 200, { ok: true, dia, ...r });
+    return L.responder(res, 200, { ok: true, dia, origemGps: !!origem, ...r });
   } catch (e) {
     console.error('rota', e.message);
     return L.responder(res, 502, { erro: 'Não consegui calcular a rota agora: ' + e.message.replace(/^ponte: /, '') });
