@@ -22,9 +22,12 @@ module.exports = async (req, res) => {
     }
     let trocar = false, certo = false;
     if (u.hash && L.conferirHash(senha, u.hash)) certo = true;
-    else if (u.provisoria && L.iguais(senha, u.provisoria)) { certo = true; trocar = true; }
+    else if (u.provisoria && L.iguais(senha.trim(), String(u.provisoria).trim())) { certo = true; trocar = true; }
 
     if (!certo) {
+      // Diagnóstico sem mostrar senha: só tamanhos e tipo do que veio da planilha.
+      console.error('entrar: senha não confere', JSON.stringify({ usuario, digitada: senha.length,
+        provisoria: String(u.provisoria || '').length, tipoProvisoria: typeof u.provisoria, temHash: !!u.hash }));
       const erros = (u.erros || 0) + 1;
       const bloqueadoAte = erros >= L.MAX_ERROS ? Date.now() + L.MINUTOS_BLOQUEIO * 60e3 : 0;
       await L.ponte('erro', { usuario, erros: bloqueadoAte ? 0 : erros, bloqueadoAte });
