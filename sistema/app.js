@@ -49,7 +49,8 @@
       blocos: [
         { t: 'Pedido', campos: [
           { t: 'pedido', k: 'pedido', r: 'Qual pedido?', status: ['a-entregar', 'nao-entregue'] },
-          { t: 'op', k: 'situacao', r: 'Conseguiu entregar?', ops: [['entregue', 'Entreguei'], ['nao-entregue', 'Não consegui']] },
+          // Diretor, 11/12: ao iniciar a entrega o checklist já aparece inteiro; "Não consegui" fica como exceção.
+          { t: 'op', k: 'situacao', r: 'Situação da entrega', ajuda: 'Siga o checklist abaixo item por item. Só marque "Não consegui entregar" se não der para entregar.', padrao: 'entregue', ops: [['entregue', '✅ Entregando'], ['nao-entregue', '❌ Não consegui entregar']] },
           { t: 'texto', k: 'motivo', r: 'Por que não entregou?', quando: ['situacao', 'nao-entregue'], multi: true },
         ] },
         { t: '💰 Receber ANTES de montar', quando: [['situacao', 'entregue'], ['temPendencia', 'sim']], campos: CAMPOS_RECEBER },
@@ -519,7 +520,7 @@
 
   // ---------- Tutorial (diretor, 11/12). REGRA: toda mudança no sistema atualiza este passo a passo e as fotos
   // (SISTEMA-INTERNO.md §0). As fotos são da tela de DEMONSTRAÇÃO (sem dado de cliente), em /sistema/tutorial/.
-  const TUTORIAL_VERSAO = 'v1.7 · 11/12/2026';
+  const TUTORIAL_VERSAO = 'v1.7.1 · 11/12/2026';
   const TUTORIAL = [
     { area: '*', titulo: '1. Entrar e instalar no celular', img: '01-entrar', passos: [
       'Abra choppbh.com.br/interno e digite o seu usuário e a senha que o diretor passou.',
@@ -536,7 +537,8 @@
       'Toque no endereço para abrir no Google Maps. Botões com ícone: Google Maps, Waze, Ligar e WhatsApp (abre a conversa com o cliente).',
       'Para começar, toque em "▶️ Iniciar entrega" (ou "▶️ Iniciar recolha").'] },
     { area: 'delivery', titulo: '4. Checklist de entrega', img: '04-entrega', passos: [
-      'O pedido já vem escolhido. Responda na ordem: conseguiu entregar, pagamento (se faltar receber, receba ANTES de montar), chopeira, barris, gás, instalação e orientação ao cliente.',
+      'O pedido já vem escolhido e o checklist já aparece inteiro. Responda na ordem: pagamento (se faltar receber, receba ANTES de montar), chopeira, barris, gás, instalação, teste e orientação ao cliente (extensão, ventilação, transformador).',
+      'Não deu para entregar? Toque em "❌ Não consegui entregar" lá em cima e explique o motivo.',
       'Fotos obrigatórias: número da chopeira (etiqueta CH-…) e chopeira instalada. Comprovante quando receber.',
       'O progresso é salvo sozinho neste celular. Pode tocar em "💾 Salvar" quando quiser. Se sair da tela, volte em Pedidos → "▶️ Continuar entrega".',
       'No fim, toque em "✅ Entregar". Aparece "Tem certeza?": confira e toque em "Sim, enviar". Se faltar algo, o sistema avisa o que é.'] },
@@ -770,6 +772,8 @@
       if (b.quando) depende.push([bl, b.quando]);
       form.append(bl);
     }
+    // Valor inicial (ex.: entrega já começa em "Entregando", para o checklist aparecer na hora).
+    for (const b of ficha.blocos) for (const c of b.campos) if (c.padrao != null && valores[c.k] == null && setters[c.k]) setters[c.k](c.padrao);
     atualizarVisiveis();
     let avisoRasc = '';
     const salvo = usaRasc ? lerLS(chaveRasc(ficha.tipo, preValor || '')) : null;
