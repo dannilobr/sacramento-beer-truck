@@ -200,6 +200,43 @@
   };
   const real = v => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dataBR = d => d ? d.split('-').reverse().join('/') : '—';
+  // Atalhos de mapa e WhatsApp para o entregador (diretor, 11/12).
+  const IPHONE = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const linkGoogle = end => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(end);
+  const linkWaze = end => 'https://waze.com/ul?navigate=yes&q=' + encodeURIComponent(end);
+  const linkApple = end => 'https://maps.apple.com/?dirflg=d&daddr=' + encodeURIComponent(end);
+  const linkZap = tel => { const d = String(tel).replace(/\D/g, ''); return 'https://wa.me/' + (d.length <= 11 ? '55' + d : d); };
+  const fora = { target: '_blank', rel: 'noopener' };
+  const botoesMapa = end => [h('a', { href: linkGoogle(end), ...fora }, 'Google Maps'), h('a', { href: linkWaze(end), ...fora }, 'Waze'),
+    IPHONE ? h('a', { href: linkApple(end), ...fora }, 'Mapas') : ''];
+
+  // Tempo em BH para o entregador se prevenir (diretor, 11/12). Fonte: MET Norway, via /api/clima.
+  const CLIMA = [[/thunder/, '⛈️', 'Trovoadas'], [/heavyrain/, '🌧️', 'Chuva forte'], [/lightrain|lightsleet/, '🌦️', 'Chuva fraca'], [/showers/, '🌦️', 'Pancadas de chuva'],
+    [/rain|sleet/, '🌧️', 'Chuva'], [/fog/, '🌫️', 'Neblina'], [/^cloudy/, '☁️', 'Nublado'], [/partlycloudy/, '⛅', 'Parcialmente nublado'],
+    [/fair/, '🌤️', 'Poucas nuvens'], [/clearsky_night/, '🌙', 'Céu limpo'], [/clearsky/, '☀️', 'Céu limpo']];
+  const tempo = cod => (CLIMA.find(c => c[0].test(cod || '')) || [0, '🌡️', ''])
+  function cartaoClima() {
+    const caixa = h('div', { class: 'clima' }, h('span', { class: 'ajuda' }, 'Carregando o tempo em BH…'));
+    api('clima').then(r => {
+      if (!r || !r.ok) return caixa.replaceChildren(h('span', { class: 'ajuda' }, 'Previsão do tempo indisponível agora.'));
+      const [, ic, txt] = tempo(r.agora.simbolo);
+      const alertas = [];
+      if (r.chuva) alertas.push((r.chuva.trovoada ? '⛈️ Trovoada' : '🌂 Chuva') + ` a partir das ${r.chuva.aPartirDe} (até ${String(r.chuva.mm).replace('.', ',')} mm). Leve capa, lona para cobrir a chopeira e cuidado com piso molhado.`);
+      if (r.chuva && r.chuva.trovoada) alertas.push('⚡ Com raios, não monte nem desmonte em área aberta: espere passar.');
+      if (r.hoje && r.hoje.max >= 30) alertas.push('🥵 Calor forte: leve água, gelo extra e deixe o chopp na sombra.');
+      if (r.uvMax >= 8) alertas.push('🧢 Sol muito forte: protetor solar, boné e hidratação.');
+      caixa.replaceChildren(
+        h('div', { class: 'clima-topo' }, h('span', { class: 'clima-ic' }, ic),
+          h('div', {}, h('b', { class: 'clima-temp' }, r.agora.temp + '°C'), h('div', {}, txt + ' · Belo Horizonte'),
+            h('div', { class: 'ajuda' }, (r.agora.sensacao != null ? `Sensação ${r.agora.sensacao}°C` : '') + (r.hoje ? ` · Hoje: mín ${r.hoje.min}° / máx ${r.hoje.max}°` : '')))),
+        h('div', { class: 'clima-horas' }, r.horas.map(x => h('div', {}, h('small', {}, x.h), h('span', {}, tempo(x.simbolo)[1]), h('b', {}, x.temp + '°'),
+          x.mm ? h('small', { class: 'mm' }, String(x.mm).replace('.', ',') + ' mm') : ''))),
+        alertas.length ? h('div', { class: 'clima-alertas' }, alertas.map(a => h('div', {}, a))) : h('div', { class: 'ajuda' }, '✅ Sem chuva prevista nas próximas horas.'),
+        h('div', { class: 'clima-fonte' }, 'Previsão: MET Norway'));
+    });
+    return caixa;
+  }
+
   // Campo de data sempre em português (dia/mês/ano), em qualquer navegador (diretor, 11/12).
   // Mostra dd/mm/aaaa; guarda e devolve AAAA-MM-DD. O 📅 abre o calendário do celular.
   function campoData(iso, aoMudar) {
@@ -314,7 +351,7 @@
       return null;
     }
     const naFaixa = (p, f) => !f || [p.entrega, p.recolha].some(d => d && d >= f[0] && d <= f[1]);
-    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Pedidos'), h('p', { class: 'sub' }, 'Em aberto primeiro. Toque em entregar ou recolher.'), filtros,
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Pedidos'), cartaoClima(), h('p', { class: 'sub' }, 'Em aberto primeiro. Toque em entregar ou recolher.'), filtros,
       h('p', { class: 'sub rotulo-filtro' }, '📅 Data (entrega ou recolha)'), filtrosData, lista);
     const r = await api('pedidos');
     if (!r.ok) return aviso(lista, r.erro || 'Erro ao carregar.');
@@ -335,12 +372,12 @@
       const faixa = faixaDatas();
       const ps = todos.filter(p => fn(p) && naFaixa(p, faixa));
       lista.replaceChildren(ps.length ? '' : h('p', { class: 'sub' }, faixa ? 'Nenhum pedido nessa data.' : 'Nenhum pedido aqui.'), ...ps.map(p => {
-        const mapa = p.endereco ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.endereco) : null;
         return h('div', { class: 'pedido ' + p.status },
           h('div', { class: 'cab' }, h('span', { class: 'cod' }, p.codigo), h('span', { class: 'etq' }, STATUS[p.status] || p.status)),
           p.nomeCliente || p.telefone ? h('div', { class: 'info' }, '👤 ', h('b', {}, p.nomeCliente || 'Cliente'),
-            p.telefone ? [' · 📞 ', h('a', { href: 'tel:' + p.telefone.replace(/[^\d+]/g, '') }, p.telefone)] : '') : '',
-          h('div', { class: 'info' }, '📍 ', h('b', {}, p.endereco || p.bairro || '—'), p.endereco && p.bairro ? ` (${p.bairro})` : ''),
+            p.telefone ? [' · ', h('a', { href: linkZap(p.telefone), ...fora, title: 'Abrir no WhatsApp' }, '💬 ' + p.telefone)] : '') : '',
+          h('div', { class: 'info' }, '📍 ', p.endereco ? h('a', { href: linkGoogle(p.endereco), ...fora, title: 'Abrir no mapa' }, p.endereco) : h('b', {}, p.bairro || '—'),
+            p.endereco && p.bairro ? ` (${p.bairro})` : ''),
           h('div', { class: 'info' }, '🚚 Entrega: ', h('b', {}, dataBR(p.entrega)), ' · ↩️ Recolha: ', h('b', {}, dataBR(p.recolha))),
           p.levar ? h('div', { class: 'info' }, '📦 ', p.levar) : '',
           h('div', { class: 'info' }, h('span', { class: 'etq ' + (p.pago ? 'pago' : 'naopago') }, p.pago ? 'Pago' : (falta(p) ? 'Falta ' + reais(falta(p)) : 'Não pago'))),
@@ -348,8 +385,8 @@
           p.consignado ? h('div', { class: 'info' }, '🛢️ ', textoConsignado(p)) : '',
           p.obs ? h('div', { class: 'info' }, '📝 ', p.obs) : '',
           h('div', { class: 'acoes' },
-            mapa ? h('a', { href: mapa, target: '_blank', rel: 'noopener' }, 'Mapa') : '',
-            p.telefone ? h('a', { href: 'https://wa.me/' + (d => d.length <= 11 ? '55' + d : d)(p.telefone.replace(/\D/g, '')), target: '_blank', rel: 'noopener' }, 'WhatsApp') : '',
+            p.endereco ? botoesMapa(p.endereco) : '',
+            p.telefone ? h('a', { href: 'tel:' + p.telefone.replace(/[^\d+]/g, '') }, 'Ligar') : '',
             ['a-entregar', 'nao-entregue'].includes(p.status) ? h('a', { class: 'cheio', href: '/delivery/entrega/?pedido=' + encodeURIComponent(p.codigo) }, 'Entregar') : '',
             p.status === 'entregue' ? h('a', { class: 'cheio', href: '/delivery/recolha/?pedido=' + encodeURIComponent(p.codigo) }, 'Recolher') : ''));
       }));
@@ -405,16 +442,19 @@
         h('div', { class: 'bloco' }, h('h2', {}, 'Ordem das paradas'),
           h('ol', { class: 'rota' }, h('li', { class: 'base' }, h('b', {}, 'Saída da base')),
             r.paradas.map(p => h('li', {}, h('b', {}, `${p.codigo} · ${p.tipo === 'entrega' ? 'ENTREGA' : 'RECOLHA'}`),
-              h('div', {}, p.endereco || p.bairro), h('div', { class: 'ajuda' }, `${km(p.km)} km · ${p.min} min desde a parada anterior`))),
+              h('div', {}, p.endereco ? h('a', { href: linkGoogle(p.endereco), ...fora }, p.endereco) : p.bairro),
+              h('div', { class: 'ajuda' }, `${km(p.km)} km · ${p.min} min desde a parada anterior`),
+              p.endereco ? h('div', { class: 'acoes mini' }, botoesMapa(p.endereco)) : '')),
             h('li', { class: 'base' }, h('b', {}, 'Volta para a base'), h('div', { class: 'ajuda' }, `${km(r.voltaKm)} km · ${r.voltaMin} min`))),
           h('div', { class: 'total' }, `Total: ${km(r.kmTotal)} km · cerca de ${r.minutosTotal} min dirigindo`)),
         r.semEndereco && r.semEndereco.length ? h('div', { class: 'msg erro' }, 'Ficaram fora (sem endereço na ficha): ' + r.semEndereco.join(', ')) : '',
-        h('a', { class: 'btn principal', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: r.mapa, target: '_blank', rel: 'noopener' }, 'Abrir no Google Maps'),
+        h('a', { class: 'btn principal', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: r.mapa, target: '_blank', rel: 'noopener' }, '🗺️ Abrir a rota inteira no Google Maps'),
+        h('p', { class: 'sub', style: 'margin-top:8px' }, 'O Waze e o Mapas do iPhone levam a um endereço por vez: use os botões de cada parada, na ordem.'),
         h('p', { class: 'sub', style: 'margin-top:10px' }, 'Começa pelo ponto mais longe e volta pelos mais perto, com o menor caminho. Picos usuais em BH: 7h–9h e 17h–19h30.'));
     } }, 'Calcular a melhor rota');
     raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Melhor rota do dia'),
       h('p', { class: 'sub' }, 'Junta as entregas e recolhas do dia na ordem que gasta menos gasolina e foge do pico.'),
-      h('div', { class: 'bloco' }, h('div', { class: 'campo' }, h('label', {}, 'Dia'), dia)), botao, h('div', { style: 'margin-top:14px' }, saida));
+      cartaoClima(), h('div', { class: 'bloco' }, h('div', { class: 'campo' }, h('label', {}, 'Dia'), dia)), botao, h('div', { style: 'margin-top:14px' }, saida));
   }
 
   // ---------- Fichas ----------
@@ -678,7 +718,7 @@
   function telaInicio() {
     const blocos = GRUPOS.filter(g => pode(g[1])).map(g => h('div', {}, h('h2', { class: 'grupo' }, g[0]),
       h('div', { class: 'botoes-inicio' }, g[2].map(([ic, url, rot, sub]) => h('a', { href: url }, h('span', { class: 'ic' }, ic), h('b', {}, rot), h('small', {}, sub))))));
-    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Olá, ' + EU.nome), h('p', { class: 'sub' }, 'O que você vai fazer agora?'), ...blocos,
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Olá, ' + EU.nome), cartaoClima(), h('p', { class: 'sub' }, 'O que você vai fazer agora?'), ...blocos,
       h('p', { class: 'sub', style: 'margin-top:20px' }, 'Dica: salve esta página na tela inicial do celular.'));
   }
 
