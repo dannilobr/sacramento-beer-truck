@@ -8,7 +8,11 @@
 // Sem essas variáveis, fora da produção, o sistema roda em MODO DEMONSTRAÇÃO (nada é gravado).
 const crypto = require('crypto');
 
-const E = process.env;
+// Tira espaços e quebras de linha que às vezes vêm junto ao colar a chave na Vercel.
+const E = {};
+for (const k of ['SESSAO_SEGREDO', 'GITHUB_TOKEN', 'GITHUB_REPO', 'PONTE_URL', 'PONTE_SEGREDO', 'VERCEL_ENV']) {
+  if (process.env[k] !== undefined) E[k] = String(process.env[k]).trim();
+}
 const PRODUCAO = E.VERCEL_ENV === 'production';
 const CONFIGURADO = !!(E.SESSAO_SEGREDO && E.GITHUB_TOKEN && E.GITHUB_REPO && E.PONTE_URL && E.PONTE_SEGREDO);
 const DEMO = !CONFIGURADO && !PRODUCAO;
