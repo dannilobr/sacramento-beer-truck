@@ -314,6 +314,8 @@
         const mapa = p.endereco ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.endereco) : null;
         return h('div', { class: 'pedido ' + p.status },
           h('div', { class: 'cab' }, h('span', { class: 'cod' }, p.codigo), h('span', { class: 'etq' }, STATUS[p.status] || p.status)),
+          p.nomeCliente || p.telefone ? h('div', { class: 'info' }, '👤 ', h('b', {}, p.nomeCliente || 'Cliente'),
+            p.telefone ? [' · 📞 ', h('a', { href: 'tel:' + p.telefone.replace(/[^\d+]/g, '') }, p.telefone)] : '') : '',
           h('div', { class: 'info' }, '📍 ', h('b', {}, p.endereco || p.bairro || '—'), p.endereco && p.bairro ? ` (${p.bairro})` : ''),
           h('div', { class: 'info' }, '🚚 Entrega: ', h('b', {}, dataBR(p.entrega)), ' · ↩️ Recolha: ', h('b', {}, dataBR(p.recolha))),
           p.levar ? h('div', { class: 'info' }, '📦 ', p.levar) : '',
@@ -323,6 +325,7 @@
           p.obs ? h('div', { class: 'info' }, '📝 ', p.obs) : '',
           h('div', { class: 'acoes' },
             mapa ? h('a', { href: mapa, target: '_blank', rel: 'noopener' }, 'Mapa') : '',
+            p.telefone ? h('a', { href: 'https://wa.me/' + (d => d.length <= 11 ? '55' + d : d)(p.telefone.replace(/\D/g, '')), target: '_blank', rel: 'noopener' }, 'WhatsApp') : '',
             ['a-entregar', 'nao-entregue'].includes(p.status) ? h('a', { class: 'cheio', href: '/delivery/entrega/?pedido=' + encodeURIComponent(p.codigo) }, 'Entregar') : '',
             p.status === 'entregue' ? h('a', { class: 'cheio', href: '/delivery/recolha/?pedido=' + encodeURIComponent(p.codigo) }, 'Recolher') : ''));
       }));

@@ -80,3 +80,4 @@ ol.rota li.base{counter-increment:none}ol.rota li.base::before{content:'🏠';ba
 .aviso-app{align-items:center;overflow:auto}
 .info.pendente{color:#ffcf7a;font-weight:600}
 .rotulo-filtro{margin:0 0 6px;font-size:13px}.dia-filtro{padding:7px 10px;border-radius:999px;border:1px solid var(--borda);background:none;color:var(--cinza);font:inherit;font-size:14px;color-scheme:dark}.dia-filtro.sel{border-color:var(--gold);color:var(--gold)}
+.pedido .info a{color:var(--gold);font-weight:600}
