@@ -200,6 +200,30 @@
   };
   const real = v => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dataBR = d => d ? d.split('-').reverse().join('/') : '—';
+  // Campo de data sempre em português (dia/mês/ano), em qualquer navegador (diretor, 11/12).
+  // Mostra dd/mm/aaaa; guarda e devolve AAAA-MM-DD. O 📅 abre o calendário do celular.
+  function campoData(iso, aoMudar) {
+    const br = d => d ? d.split('-').reverse().join('/') : '';
+    const nat = h('input', { type: 'date', class: 'data-nativa', tabindex: '-1', 'aria-hidden': 'true', value: iso || '' });
+    const txt = h('input', { type: 'text', inputmode: 'numeric', class: 'data-br', placeholder: 'dd/mm/aaaa', maxlength: '10', value: br(iso), 'aria-label': 'Data (dia/mês/ano)' });
+    const embrulho = h('span', { class: 'campo-data' }, txt, h('button', { type: 'button', class: 'data-btn', 'aria-label': 'Abrir calendário',
+      onclick: () => { try { nat.showPicker(); } catch { nat.focus(); nat.click(); } } }, '📅'), nat);
+    embrulho.valor = iso || '';
+    const avisar = v => { embrulho.valor = v; aoMudar && aoMudar(v); };
+    txt.addEventListener('input', () => {
+      const d = txt.value.replace(/\D/g, '').slice(0, 8);
+      txt.value = d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+      if (!d) { nat.value = ''; return avisar(''); }
+      if (d.length === 8) {
+        const v = d.slice(4) + '-' + d.slice(2, 4) + '-' + d.slice(0, 2);
+        const t = new Date(v + 'T12:00:00');
+        if (!isNaN(t) && t.toISOString().slice(0, 10) === v) { nat.value = v; avisar(v); }
+      }
+    });
+    nat.addEventListener('change', () => { txt.value = br(nat.value); avisar(nat.value); });
+    embrulho.definir = v => { txt.value = br(v); nat.value = v || ''; embrulho.valor = v || ''; };
+    return embrulho;
+  }
   const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   async function api(caminho, corpo) {
     const r = await fetch('/api/' + caminho, corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), credentials: 'same-origin' } : { credentials: 'same-origin' });
@@ -279,8 +303,8 @@
     const somaDias = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
     let periodo = 'todas', diaEscolhido = '';
     const filtrosData = h('div', { class: 'filtros' });
-    const campoDia = h('input', { type: 'date', class: 'dia-filtro', 'aria-label': 'Escolher dia',
-      onchange: () => { diaEscolhido = campoDia.value; periodo = diaEscolhido ? 'dia' : 'todas'; desenhar(); } });
+    const campoDia = campoData('', v => { diaEscolhido = v; periodo = v ? 'dia' : 'todas'; desenhar(); });
+    campoDia.classList.add('dia-filtro');
     function faixaDatas() {
       const hoje = somaDias(0);
       if (periodo === 'hoje') return [hoje, hoje];
@@ -303,7 +327,7 @@
     function desenhar() {
       filtros.replaceChildren(...grupos.map(g => h('button', { class: g[0] === filtro ? 'sel' : '', onclick: () => { filtro = g[0]; desenhar(); } }, g[1])));
       const DATAS = [['todas', 'Todas as datas'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Próximos 7 dias']];
-      if (periodo !== 'dia') campoDia.value = '';
+      if (periodo !== 'dia') campoDia.definir('');
       filtrosData.replaceChildren(...DATAS.map(d => h('button', { class: d[0] === periodo ? 'sel' : '',
         onclick: () => { periodo = d[0]; diaEscolhido = ''; desenhar(); } }, d[1])), campoDia);
       campoDia.classList.toggle('sel', periodo === 'dia');
@@ -364,11 +388,11 @@
   // ---------- Melhor rota do dia (diretor, 10/12) ----------
   const km = v => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   function telaRota() {
-    const dia = h('input', { type: 'date', value: hoje() });
+    const dia = campoData(hoje());
     const saida = h('div');
     const botao = h('button', { class: 'btn principal', onclick: async () => {
       botao.disabled = true; botao.textContent = 'Calculando…'; saida.replaceChildren();
-      const r = await api('rota?dia=' + encodeURIComponent(dia.value));
+      const r = await api('rota?dia=' + encodeURIComponent(dia.valor || hoje()));
       botao.disabled = false; botao.textContent = 'Calcular a melhor rota';
       if (!r.ok) return aviso(saida, r.erro || 'Não deu certo.');
       if (!r.paradas.length) return saida.replaceChildren(h('div', { class: 'bloco' }, 'Nenhuma entrega ou recolha com endereço neste dia.'),
@@ -465,7 +489,7 @@
       if (c.t === 'op') ctl = grupoOpcoes(c);
       else if (c.t === 'texto') ctl = h(c.multi ? 'textarea' : 'input', { type: 'text', oninput: e => valores[c.k] = e.target.value });
       else if (c.t === 'num' || c.t === 'din') ctl = h('input', { type: 'number', inputmode: c.t === 'din' ? 'decimal' : 'numeric', min: '0', step: c.t === 'din' ? '0.01' : '1', oninput: e => valores[c.k] = e.target.value });
-      else if (c.t === 'data') { valores[c.k] = hoje(); ctl = h('input', { type: 'date', value: hoje(), oninput: e => valores[c.k] = e.target.value }); }
+      else if (c.t === 'data') { valores[c.k] = hoje(); ctl = campoData(hoje(), v => { valores[c.k] = v; }); }
       else if (c.t === 'pedido') {
         const ok = pedidos.filter(p => c.status.includes(p.status));
         const info = h('div', { class: 'ajuda' });
