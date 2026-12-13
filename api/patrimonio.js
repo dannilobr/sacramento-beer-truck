@@ -1,4 +1,4 @@
-// /api/patrimonio  -> inventário com número de patrimônio (só admin). SISTEMA-INTERNO.md §14 (diretor, 13/12).
+// /api/patrimonio  -> inventário com número de patrimônio (área "inventario" ou admin, v1.9). SISTEMA-INTERNO.md §14 (diretor, 13/12).
 //   GET  -> itens do operacao/patrimonio.json (GitHub, sem dado pessoal)
 //   POST { item } -> cria (próximo número da sigla) ou edita um item; nada é apagado (baixado fica como "baixado")
 const L = require('./_lib');
@@ -17,7 +17,7 @@ const txt = (v, n = 200) => String(v ?? '').replace(/[\u0000-\u001f]+/g, ' ').tr
 
 module.exports = async (req, res) => {
   const s = L.sessao(req);
-  if (!L.podeUsar(s, 'admin')) return L.responder(res, 401, { erro: 'Só o diretor vê o inventário.' });
+  if (!L.podeUsar(s, 'inventario')) return L.responder(res, 401, { erro: 'Você não tem acesso ao inventário.' });
   if (s.t) return L.responder(res, 403, { erro: 'Troque a senha provisória primeiro.', trocar: true });
 
   if (req.method === 'GET') {

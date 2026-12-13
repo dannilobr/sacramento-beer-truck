@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
   try {
     const { usuario: u } = await L.ponte('usuario', { usuario: s.u });
     if (!u || u.bloqueado) return L.responder(res, 403, { erro: 'Acesso bloqueado.' });
-    const confere = (u.hash && L.conferirHash(atual, u.hash)) || (u.provisoria && L.iguais(atual, u.provisoria));
+    const confere = (u.hash && L.conferirHash(atual, u.hash)) || L.confereProvisoria(atual, u.provisoria);
     if (!confere) return L.responder(res, 401, { erro: 'A senha atual está errada.' });
     await L.ponte('senha', { usuario: s.u, hash: L.gerarHash(nova) });
     L.gravarSessao(res, { usuario: s.u, nome: s.n, areas: s.a, trocar: false });

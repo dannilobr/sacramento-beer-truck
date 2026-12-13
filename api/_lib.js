@@ -79,10 +79,35 @@ function apagarSessao(res) {
 
 function sessao(req) { return verificarAssinatura(lerCookie(req, 'sessao')); }
 
+// area pode ser uma lista: basta ter uma delas. "admin" (só o diretor, D-v1.9) pode tudo.
 function podeUsar(s, area) {
   if (!s) return false;
   if (!area) return true;
-  return s.a.includes('admin') || s.a.includes(area);
+  const lista = Array.isArray(area) ? area : [area];
+  return s.a.includes('admin') || lista.some(a => s.a.includes(a));
+}
+// Áreas que o diretor pode dar pelo site (v1.9). "admin" NÃO está aqui: só se dá na planilha.
+const AREAS = {
+  delivery: 'Delivery (pedidos do dia, rota, entrega, recolha, estoque)',
+  beertruck: 'Beer Truck (caixa e estoque da praça)',
+  recibos: 'Recibos de despesas',
+  pedidos: 'Cadastrar e editar pedidos',
+  relatorios: 'Relatórios de pedidos',
+  financeiro: 'Relatório financeiro',
+  inventario: 'Inventário (patrimônio)',
+};
+// Senha provisória gerada pelo site: fácil de ditar, sem letras que confundem (0/O, 1/l).
+function senhaProvisoria() {
+  const letras = 'abcdefghjkmnpqrstuvwxyz', nums = '23456789';
+  const pega = (x, n) => Array.from(crypto.randomBytes(n), b => x[b % x.length]).join('');
+  return pega(letras, 4) + '-' + pega(nums, 4);
+}
+// Senha provisória: antiga (texto na planilha) ou nova (só o hash, v1.9).
+function confereProvisoria(senha, guardada) {
+  const g = String(guardada || '').trim();
+  if (!g) return false;
+  if (g.startsWith('scrypt$')) return conferirHash(senha.trim(), g);
+  return iguais(senha.trim(), g);
 }
 
 // Senhas: scrypt com sal aleatório. Formato "scrypt$sal$hash".
@@ -131,6 +156,13 @@ async function ghLer(caminho) {
   const j = await r.json();
   return { sha: j.sha, texto: Buffer.from(j.content, 'base64').toString('utf8') };
 }
+async function ghListar(pasta) {
+  const r = await fetch(`${GH}/repos/${E.GITHUB_REPO}/contents/${encodeURI(pasta)}`, { headers: ghHeaders() });
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error('GitHub lista ' + r.status);
+  const j = await r.json();
+  return Array.isArray(j) ? j.filter(x => x.type === 'file').map(x => x.path) : [];
+}
 async function ghGravar(caminho, texto, mensagem, sha) {
   const corpo = { message: mensagem, content: Buffer.from(texto, 'utf8').toString('base64') };
   if (sha) corpo.sha = sha;
@@ -157,4 +189,4 @@ function exigirPost(req, res) {
 
 module.exports = { E, DEMO, CONFIGURADO, PRODUCAO, MAX_ERROS, MINUTOS_BLOQUEIO, AREAS_POR_TIPO,
   responder, gravarSessao, apagarSessao, sessao, podeUsar, gerarHash, conferirHash, iguais,
-  ponte, ghLer, ghGravar, agoraBR, exigirPost };
+  AREAS, senhaProvisoria, confereProvisoria, ponte, ghLer, ghListar, ghGravar, agoraBR, exigirPost };

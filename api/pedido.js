@@ -1,4 +1,4 @@
-// /api/pedido  -> cadastro e edição de pedido pelo atendente (só admin). SISTEMA-INTERNO.md §13 (diretor, 13/12).
+// /api/pedido  -> cadastro e edição de pedido pelo atendente (área "pedidos" ou admin, v1.9). SISTEMA-INTERNO.md §13 (diretor, 13/12).
 //   GET  -> lista de clientes da planilha "Fichas de Clientes" (Drive), para escolher no formulário
 //   POST { pedido, cliente } -> grava o cliente no Drive (ponte v6) e o pedido no pedidos.json do GitHub
 // Nome, telefone e endereço vão SÓ para o Drive. No GitHub o pedido leva só códigos, bairro e valores (LGPD).
@@ -44,7 +44,7 @@ const proximoCodigo = lista => 'P-' + String(lista.reduce((m, p) => Math.max(m, 
 
 module.exports = async (req, res) => {
   const s = L.sessao(req);
-  if (!L.podeUsar(s, 'admin')) return L.responder(res, 401, { erro: 'Só o diretor cadastra e edita pedidos.' });
+  if (!L.podeUsar(s, 'pedidos')) return L.responder(res, 401, { erro: 'Você não tem acesso a cadastrar pedidos.' });
   if (s.t) return L.responder(res, 403, { erro: 'Troque a senha provisória primeiro.', trocar: true });
 
   if (req.method === 'GET') {
