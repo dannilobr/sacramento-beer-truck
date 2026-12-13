@@ -594,12 +594,13 @@
       'O resumo mostra Entradas, Saídas, Resultado (entradas menos saídas) e o que falta receber dos pedidos com entrega no período.',
       'Entradas: o que o delivery recebeu (separado por Pix, dinheiro, cartão…), consignado cobrado e o caixa do Beer Truck. Saídas: recibos de despesas (delivery, Beer Truck, geral), vaga e limpeza e devolução de consignado.',
       'Embaixo vem cada movimento, dia a dia. "🖨️ Gerar PDF" e "📊 Baixar planilha" funcionam como nos Relatórios.'] },
-    { area: 'admin', titulo: '14. Acessos (só o administrador principal)', img: '13-acessos', passos: [
+    { area: 'admin', titulo: '14. Acessos (só o usuário master)', img: '13-acessos', passos: [
       'Toque em "🔐 Acessos". Aparecem todas as pessoas que entram no sistema e o que cada uma pode usar.',
       '"+ Novo usuário": escreva o nome, confira o usuário e marque as áreas (Delivery, Beer Truck, Recibos, Cadastrar pedidos, Relatórios, Financeiro, Inventário). Toque em "Criar usuário".',
       'O sistema mostra a senha provisória UMA vez: anote e passe para a pessoa. No primeiro acesso ela é obrigada a trocar.',
       '"✏️ Editar" muda o nome e as áreas (vale no próximo login da pessoa). "🔑 Nova senha" gera outra senha provisória (a antiga para de valer). "🚫 Bloquear" impede a pessoa de entrar; nada é apagado.',
-      'Ninguém ganha a área de administrador pelo site: acessos ficam só com você.'] },
+      'Ninguém ganha a área de administrador pelo site: acessos ficam só com você.',
+      'Segurança extra: ao abrir Acessos, toque em "🔒 Entrar com GitHub" e entre com a sua conta do GitHub. Só a sua conta é aceita, e a liberação vale 2 horas.'] },
   ];
   function telaTutorial() {
     const itens = TUTORIAL.filter(t => pode(t.area));
@@ -1510,6 +1511,15 @@
   async function telaAcessos() {
     raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Acessos'), h('p', { class: 'sub' }, 'Carregando…'));
     const r = await api('usuarios');
+    const MSG_GH = { recusado: 'Essa conta do GitHub não é a do usuário master. Acesso negado.', expirou: 'O login com GitHub demorou demais. Tente de novo.',
+      falhou: 'O GitHub não confirmou o login. Tente de novo.', desligado: 'O login com GitHub ainda não foi ligado na Vercel.', 'sem-login': 'Entre no sistema primeiro.' };
+    const gh = new URLSearchParams(location.search).get('github');
+    if (gh) history.replaceState(null, '', location.pathname);
+    if (r.master) return raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Acessos'),
+      h('p', { class: 'sub' }, 'Esta parte é só do usuário master. Além do login do sistema, confirme com a sua conta do GitHub.'),
+      gh && MSG_GH[gh] ? h('div', { class: 'msg erro' }, MSG_GH[gh]) : '',
+      r.oauth ? h('a', { class: 'btn principal', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: '/api/github' }, '🔒 Entrar com GitHub') : h('div', { class: 'msg erro' }, r.erro),
+      h('p', { class: 'ajuda', style: 'margin-top:10px' }, 'Só a conta do GitHub do diretor é aceita. A liberação vale por 2 horas neste aparelho.'));
     if (!r.ok) return raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Acessos'), h('div', { class: 'msg erro' }, r.erro || 'Erro ao carregar.'));
     const AREAS = r.areas || {}, usuarios = r.usuarios || [];
     const msg = h('div');

@@ -1,4 +1,4 @@
-// /api/usuarios  -> administração de acessos (SÓ o administrador principal: área "admin"). SISTEMA-INTERNO.md §15 (diretor, 13/12).
+// /api/usuarios  -> administração de acessos (SÓ o usuário master: área "admin" + login com o GitHub do diretor, v1.9). SISTEMA-INTERNO.md §15 (diretor, 13/12).
 //   GET                                   -> lista os usuários (nome, usuário, áreas, bloqueado). Nunca devolve senha nem hash.
 //   POST { acao: 'criar', nome, usuario, areas }      -> cria com senha provisória gerada aqui (mostrada UMA vez ao diretor)
 //   POST { acao: 'editar', usuario, nome, areas, bloqueado } -> muda nome, áreas ou bloqueio
@@ -19,6 +19,8 @@ module.exports = async (req, res) => {
   const s = L.sessao(req);
   if (!s || !s.a.includes('admin')) return L.responder(res, 401, { erro: 'Só o administrador principal mexe nos acessos.' });
   if (s.t) return L.responder(res, 403, { erro: 'Troque a senha provisória primeiro.', trocar: true });
+  if (!L.masterOk(req)) return L.responder(res, 403, { master: true, oauth: L.OAUTH_PRONTO,
+    erro: L.OAUTH_PRONTO ? 'Confirme que é você: entre com a sua conta do GitHub.' : 'O login com GitHub ainda não foi ligado na Vercel. Avise o Narcelio.' });
 
   if (req.method === 'GET') {
     if (L.DEMO) return L.responder(res, 200, { ok: true, demo: true, areas: L.AREAS, usuarios: USUARIOS_DEMO });
