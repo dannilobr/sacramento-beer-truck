@@ -1518,7 +1518,7 @@
     if (r.master) return raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Acessos'),
       h('p', { class: 'sub' }, 'Esta parte é só do usuário master. Além do login do sistema, confirme com a sua conta do GitHub.'),
       gh && MSG_GH[gh] ? h('div', { class: 'msg erro' }, MSG_GH[gh]) : '',
-      r.oauth ? h('a', { class: 'btn principal', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: '/api/github' }, '🔒 Entrar com GitHub') : h('div', { class: 'msg erro' }, r.erro),
+      r.oauth ? h('a', { class: 'btn principal', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: '/api/usuarios?github=entrar' }, '🔒 Entrar com GitHub') : h('div', { class: 'msg erro' }, r.erro),
       h('p', { class: 'ajuda', style: 'margin-top:10px' }, 'Só a conta do GitHub do diretor é aceita. A liberação vale por 2 horas neste aparelho.'));
     if (!r.ok) return raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Acessos'), h('div', { class: 'msg erro' }, r.erro || 'Erro ao carregar.'));
     const AREAS = r.areas || {}, usuarios = r.usuarios || [];
