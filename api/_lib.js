@@ -5,12 +5,13 @@
 //   GITHUB_REPO     ex.: dannilobr/sacramento-ia
 //   PONTE_URL       endereço do Apps Script do diretor (Drive)
 //   PONTE_SEGREDO   senha-ponte combinada com o Apps Script
+//   GITHUB_OAUTH_ID / GITHUB_OAUTH_SEGREDO  app OAuth do GitHub do diretor (v1.9): só a conta master abre a tela Acessos
 // Sem essas variáveis, fora da produção, o sistema roda em MODO DEMONSTRAÇÃO (nada é gravado).
 const crypto = require('crypto');
 
 // Tira espaços e quebras de linha que às vezes vêm junto ao colar a chave na Vercel.
 const E = {};
-for (const k of ['SESSAO_SEGREDO', 'GITHUB_TOKEN', 'GITHUB_REPO', 'PONTE_URL', 'PONTE_SEGREDO', 'VERCEL_ENV']) {
+for (const k of ['SESSAO_SEGREDO', 'GITHUB_TOKEN', 'GITHUB_REPO', 'PONTE_URL', 'PONTE_SEGREDO', 'VERCEL_ENV', 'GITHUB_OAUTH_ID', 'GITHUB_OAUTH_SEGREDO']) {
   if (process.env[k] !== undefined) E[k] = String(process.env[k]).trim();
 }
 const PRODUCAO = E.VERCEL_ENV === 'production';
@@ -74,10 +75,26 @@ function gravarSessao(res, usuario) {
 }
 
 function apagarSessao(res) {
-  res.setHeader('Set-Cookie', 'sessao=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0');
+  res.setHeader('Set-Cookie', ['sessao=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0', 'master=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0']);
 }
 
 function sessao(req) { return verificarAssinatura(lerCookie(req, 'sessao')); }
+
+// Usuário master (diretor, 13/12, v1.9): a tela Acessos exige, além do login com área admin,
+// o login com a conta do GitHub do diretor. Conferido pelo número fixo da conta (não muda se o nome mudar).
+const MASTER_GITHUB = { login: 'dannilobr', id: 86117928 };
+const HORAS_MASTER = 2;
+const OAUTH_PRONTO = !!(E.GITHUB_OAUTH_ID && E.GITHUB_OAUTH_SEGREDO);
+function gravarMaster(res, gh) {
+  const dados = { m: gh.login, id: gh.id, exp: Date.now() + HORAS_MASTER * 3600e3 };
+  res.setHeader('Set-Cookie', [`master=${assinar(dados)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${HORAS_MASTER * 3600}`,
+    'gh_estado=; Path=/api/; HttpOnly; Secure; SameSite=Lax; Max-Age=0']);
+}
+function masterOk(req) {
+  if (DEMO) return true;
+  const m = verificarAssinatura(lerCookie(req, 'master'));
+  return !!(m && m.id === MASTER_GITHUB.id);
+}
 
 // area pode ser uma lista: basta ter uma delas. "admin" (só o diretor, D-v1.9) pode tudo.
 function podeUsar(s, area) {
@@ -189,4 +206,4 @@ function exigirPost(req, res) {
 
 module.exports = { E, DEMO, CONFIGURADO, PRODUCAO, MAX_ERROS, MINUTOS_BLOQUEIO, AREAS_POR_TIPO,
   responder, gravarSessao, apagarSessao, sessao, podeUsar, gerarHash, conferirHash, iguais,
-  AREAS, senhaProvisoria, confereProvisoria, ponte, ghLer, ghListar, ghGravar, agoraBR, exigirPost };
+  AREAS, senhaProvisoria, MASTER_GITHUB, OAUTH_PRONTO, gravarMaster, masterOk, assinar, verificarAssinatura, lerCookie, confereProvisoria, ponte, ghLer, ghListar, ghGravar, agoraBR, exigirPost };
