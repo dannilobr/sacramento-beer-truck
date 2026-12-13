@@ -284,7 +284,8 @@
     ['delivery', '/delivery/pedidos/', 'Pedidos', 'pedidos'], ['delivery', '/delivery/rota/', 'Rota', 'rota'], ['delivery', '/delivery/entrega/', 'Entrega', 'entrega'],
     ['delivery', '/delivery/recolha/', 'Recolha', 'recolha'], ['delivery', '/delivery/estoque/', 'Estoque total', 'estoque-semanal'],
     ['beertruck', '/beertruck/relatorio/caixa/', 'Caixa BT', 'caixa'], ['beertruck', '/beertruck/relatorio/estoque/', 'Estoque BT', 'estoque-praca'],
-    ['recibos', '/beertruck/recibos/', 'Recibos', 'recibo'], ['admin', '/inventario/', 'Inventário', 'inventario'],
+    ['recibos', '/beertruck/recibos/', 'Recibos', 'recibo'], ['admin', '/interno/pedido/', '➕ Novo pedido', 'pedido-editar'],
+    ['admin', '/interno/relatorios/', '📊 Relatórios', 'relatorios'], ['admin', '/inventario/', '🗂️ Inventário', 'inventario'],
   ];
   const pode = area => !!EU && (area === '*' || EU.areas.includes('admin') || EU.areas.includes(area));
   function cabecalho() {
@@ -357,7 +358,10 @@
       return null;
     }
     const naFaixa = (p, f) => !f || [p.entrega, p.recolha].some(d => d && d >= f[0] && d <= f[1]);
-    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Pedidos'), cartaoClima(), h('p', { class: 'sub' }, 'Em aberto primeiro. Toque em "Iniciar entrega" ou "Iniciar recolha".'), filtros,
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Pedidos'),
+      pode('admin') ? h('div', { class: 'linha-botoes', style: 'margin:6px 0 12px' }, h('a', { class: 'btn principal', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: '/interno/pedido/' }, '+ Novo pedido'),
+        h('a', { class: 'btn secundario', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: '/interno/relatorios/' }, '📊 Relatórios')) : '',
+      cartaoClima(), h('p', { class: 'sub' }, 'Em aberto primeiro. Toque em "Iniciar entrega" ou "Iniciar recolha".'), filtros,
       h('p', { class: 'sub rotulo-filtro' }, '📅 Data (entrega ou recolha)'), filtrosData, lista);
     const r = await api('pedidos');
     if (!r.ok) return aviso(lista, r.erro || 'Erro ao carregar.');
@@ -390,12 +394,15 @@
           !p.pago ? h('div', { class: 'info pendente' }, '💰 ', textoPendencia(p), p.pagamentoObs ? ' · ' + p.pagamentoObs : '') : '',
           p.consignado ? h('div', { class: 'info' }, '🛢️ ', textoConsignado(p)) : '',
           p.obs ? h('div', { class: 'info' }, '📝 ', p.obs) : '',
+          pode('admin') && (p.nota != null || p.documentos) ? h('div', { class: 'info' }, '🧾 Nota: ', h('b', {}, p.nota === true ? 'sim' : p.nota === false ? 'não' : '—'),
+            p.documentos ? ' · 🪪 Documento: ' + ({ sim: 'tem', nao: 'não tem', pendente: 'pendente' }[p.documentos.foto] || '—') + ' · Comprovante: ' + ({ sim: 'tem', nao: 'não tem', pendente: 'pendente' }[p.documentos.endereco] || '—') : '') : '',
           h('div', { class: 'acoes' },
             p.endereco ? botoesMapa(p.endereco) : '',
             p.telefone ? botaoLigar(p.telefone) : '',
             p.telefone ? botaoZap(p.telefone) : '',
             ['a-entregar', 'nao-entregue'].includes(p.status) ? h('a', { class: 'cheio', href: '/delivery/entrega/?pedido=' + encodeURIComponent(p.codigo) }, temRascunho('entrega', p.codigo) ? '▶️ Continuar entrega' : '▶️ Iniciar entrega') : '',
-            p.status === 'entregue' ? h('a', { class: 'cheio', href: '/delivery/recolha/?pedido=' + encodeURIComponent(p.codigo) }, temRascunho('recolha', p.codigo) ? '▶️ Continuar recolha' : '▶️ Iniciar recolha') : ''));
+            p.status === 'entregue' ? h('a', { class: 'cheio', href: '/delivery/recolha/?pedido=' + encodeURIComponent(p.codigo) }, temRascunho('recolha', p.codigo) ? '▶️ Continuar recolha' : '▶️ Iniciar recolha') : '',
+            pode('admin') ? h('a', { class: 'editar', href: '/interno/pedido/?codigo=' + encodeURIComponent(p.codigo) }, '✏️ Editar') : ''));
       }));
     }
     desenhar();
@@ -520,7 +527,7 @@
 
   // ---------- Tutorial (diretor, 11/12). REGRA: toda mudança no sistema atualiza este passo a passo e as fotos
   // (SISTEMA-INTERNO.md §0). As fotos são da tela de DEMONSTRAÇÃO (sem dado de cliente), em /sistema/tutorial/.
-  const TUTORIAL_VERSAO = 'v1.7.1 · 11/12/2026';
+  const TUTORIAL_VERSAO = 'v1.8 · 13/12/2026';
   const TUTORIAL = [
     { area: '*', titulo: '1. Entrar e instalar no celular', img: '01-entrar', passos: [
       'Abra choppbh.com.br/interno e digite o seu usuário e a senha que o diretor passou.',
@@ -535,7 +542,8 @@
       'Mostra os pedidos em aberto primeiro. Use os botões para filtrar: Em aberto, A entregar, A recolher, Todos.',
       'Filtre por data: Hoje, Amanhã, Próximos 7 dias ou escolha um dia no 📅.',
       'Toque no endereço para abrir no Google Maps. Botões com ícone: Google Maps, Waze, Ligar e WhatsApp (abre a conversa com o cliente).',
-      'Para começar, toque em "▶️ Iniciar entrega" (ou "▶️ Iniciar recolha").'] },
+      'Para começar, toque em "▶️ Iniciar entrega" (ou "▶️ Iniciar recolha").',
+      'Só o diretor vê os botões "+ Novo pedido", "📊 Relatórios" e "✏️ Editar" em cada pedido.'] },
     { area: 'delivery', titulo: '4. Checklist de entrega', img: '04-entrega', passos: [
       'O pedido já vem escolhido e o checklist já aparece inteiro. Responda na ordem: pagamento (se faltar receber, receba ANTES de montar), chopeira, barris, gás, instalação, teste e orientação ao cliente (extensão, ventilação, transformador).',
       'Não deu para entregar? Toque em "❌ Não consegui entregar" lá em cima e explique o motivo.',
@@ -562,6 +570,24 @@
     { area: 'beertruck', titulo: '9. Beer Truck: caixa e estoque', img: '', passos: [
       'Caixa BT: no fim da praça, conte as notas e moedas de entrada e saída e envie.',
       'Estoque BT: o que saiu e o que voltou do caminhão.'] },
+    { area: 'admin', titulo: '10. Novo pedido e editar (diretor)', img: '09-novo-pedido', passos: [
+      'Toque em "➕ Novo pedido" (no Início, no menu ou em Pedidos). Quem cadastra é o atendente; o cliente não pede sozinho pelo site.',
+      'Atalho: abra "🎤 Falar ou colar o pedido", toque em "Falar o pedido" e diga tudo (cliente, telefone, endereço, bairro, datas, chopeira, barris, valor, pagamento, nota, documento). Ou cole a mensagem do cliente. Toque em "Preencher os campos com o texto".',
+      'Sem o botão de microfone? Toque na caixa de texto e use o 🎤 do teclado do celular.',
+      'Confira cada parte: 1. Cliente (busque pelo nome ou telefone; se não achar, preencha como cliente novo), 2. Datas, 3. Chopeiras (as laranjas já estão na rua ou reservadas) e o resto, 4. Pagamento e nota fiscal, 5. Documento com foto e comprovante de endereço (só marcar se tem).',
+      'Toque em "💾 Salvar pedido" e confira o resumo. O código P-… sai sozinho. O cliente novo ganha o código CLI-… na planilha do Drive.',
+      'Para mudar um pedido: em Pedidos, toque em "✏️ Editar". Ali dá para mudar a situação (até Cancelado). Tudo fica no histórico do pedido.',
+      'O rascunho fica salvo neste celular até salvar o pedido.'] },
+    { area: 'admin', titulo: '11. Relatórios (diretor)', img: '10-relatorios', passos: [
+      'Toque em "📊 Relatórios". Escolha o período (Esta semana, Semana passada, Este mês, Mês passado, Tudo) ou digite De e Até.',
+      'Escolha qual data conta (entrega, recolha ou qualquer uma) e o relatório: A entregar, Entregues, A recolher, Recolha atrasada, Recolhidos, Pagos, Não pagos, Precisa de nota, Cancelados.',
+      'O resumo mostra quantos pedidos, valor total, recebido e a receber.',
+      '"🖨️ Gerar PDF" abre a impressão: escolha "Salvar como PDF". "📊 Baixar planilha" baixa um arquivo que abre no Excel ou no Google Planilhas.'] },
+    { area: 'admin', titulo: '12. Inventário (diretor)', img: '11-inventario', passos: [
+      'Toque em "🗂️ Inventário". Cada item tem um número de patrimônio: CH chopeira, CO cilindro de CO₂, EX extratora, RG regulador, BR barril, EL extensão/elétrica, MV móveis, OU outros.',
+      'Onde está cada chopeira vem sozinho dos pedidos: "Na rua" (entregue), "Reservada" (pedido a entregar) ou a situação cadastrada (Depósito, Em conserto, Comodato, Baixado).',
+      '"+ Novo item" cadastra um equipamento; o número sai sozinho. "✏️ Editar" muda descrição, marca, situação e observação.',
+      'Nada é apagado: o que foi vendido, perdido ou quebrou fica como "Baixado". "🖨️ PDF" gera a lista para imprimir.'] },
   ];
   function telaTutorial() {
     const itens = TUTORIAL.filter(t => pode(t.area));
@@ -900,7 +926,8 @@
       ['↩️', '/delivery/recolha/', 'Recolha', 'Checklist da recolha'], ['🛢️', '/delivery/estoque/', 'Estoque total', 'Contagem semanal e vasilhames']]],
     ['Beer Truck', 'beertruck', [['💵', '/beertruck/relatorio/caixa/', 'Caixa do dia', 'Notas, moedas, vaga e limpeza'], ['🍺', '/beertruck/relatorio/estoque/', 'Estoque do dia', 'Litros e barris da praça']]],
     ['Despesas', 'recibos', [['🧾', '/beertruck/recibos/', 'Recibos', 'Foto de recibo de qualquer despesa']]],
-    ['Diretor', 'admin', [['🗂️', '/inventario/', 'Inventário', 'Equipamentos (em breve)']]],
+    ['Diretor', 'admin', [['➕', '/interno/pedido/', 'Novo pedido', 'Cadastrar pedido (pode falar no microfone)'], ['📊', '/interno/relatorios/', 'Relatórios', 'Pedidos por período, pagos, a recolher… em PDF'],
+      ['🗂️', '/inventario/', 'Inventário', 'Patrimônio: chopeiras e equipamentos']]],
     ['Ajuda', '*', [['📖', '/interno/tutorial/', 'Tutorial', 'Passo a passo de como usar o sistema']]],
   ];
   function telaInicio() {
@@ -918,8 +945,449 @@
         h('a', { href: '/beertruck/relatorio/estoque/' }, h('b', {}, 'Estoque'), h('span', {}, 'Litros que saíram, barris abertos e esvaziados')),
         pode('recibos') ? h('a', { href: '/beertruck/recibos/' }, h('b', {}, 'Recibos'), h('span', {}, 'Foto de recibo de qualquer despesa')) : ''));
   }
-  function telaInventario() {
-    raiz.replaceChildren(h('h1', {}, 'Inventário'), h('div', { class: 'bloco' }, h('p', {}, 'Em breve. O diretor vai definir como será o inventário dos equipamentos.')));
+
+  // ================= v1.8 (diretor, 13/12): cadastro de pedido, relatórios e inventário — SISTEMA-INTERNO.md §12 a §14 =================
+  const DOCS = [['sim', 'Tem'], ['nao', 'Não tem'], ['pendente', 'Pendente']];
+  const FORMAS = [['pix', 'Pix'], ['dinheiro', 'Dinheiro'], ['cartao', 'Cartão'], ['boleto', 'Boleto'], ['outro', 'Outro']];
+  const CATEGORIAS = [['chopeira', 'Chopeiras', 'CH'], ['co2', 'Cilindros de CO₂', 'CO'], ['extratora', 'Extratoras', 'EX'], ['regulador', 'Reguladores', 'RG'],
+    ['barril', 'Barris', 'BR'], ['eletrica', 'Extensões e elétrica', 'EL'], ['moveis', 'Móveis e estrutura', 'MV'], ['outros', 'Outros', 'OU']];
+  const SITUACOES = [['deposito', 'Depósito'], ['conserto', 'Em conserto'], ['comodato', 'Comodato'], ['baixado', 'Baixado']];
+  const primeiroNome = n => String(n || '').trim().split(/\s+/)[0] || '';
+  const soDig = t => String(t || '').replace(/\D/g, '');
+
+  // Botões de escolha (um só). get() lê o valor atual; set(v) grava.
+  function escolha(lista, get, set, extra) {
+    const caixa = h('div', { class: 'opcoes' });
+    const desenhar = () => caixa.replaceChildren(...lista.map(([v, rot]) => h('button', { type: 'button', class: get() === v ? 'sel' : '',
+      onclick: () => { set(get() === v && extra && extra.desmarcar ? null : v); desenhar(); } }, rot)));
+    desenhar(); caixa.redesenhar = desenhar; return caixa;
+  }
+  const campo = (rot, el, ajuda) => h('div', { class: 'campo' }, h('span', { class: 'rot' }, rot), ajuda ? h('div', { class: 'ajuda' }, ajuda) : '', el);
+  function entrada(get, set, attrs = {}) {
+    const el = h(attrs.multi ? 'textarea' : 'input', { type: 'text', ...attrs, value: attrs.multi ? null : (get() ?? '') });
+    if (attrs.multi) el.value = get() ?? '';
+    el.addEventListener('input', () => set(el.value));
+    el.definir = v => { el.value = v ?? ''; };
+    return el;
+  }
+  // Onde está cada chopeira agora, pelos pedidos (§14).
+  function ondeEsta(numero, pedidos, ignorar) {
+    for (const p of pedidos) if (p.codigo !== ignorar && p.status === 'entregue' && chInstaladas(p).includes(numero))
+      return { cls: 'rua', txt: 'Na rua · ' + p.codigo + (p.nomeCliente ? ' (' + primeiroNome(p.nomeCliente) + ')' : '') + (p.recolha ? ' · volta ' + dataBR(p.recolha) : '') };
+    for (const p of pedidos) if (p.codigo !== ignorar && ['a-entregar', 'nao-entregue'].includes(p.status) && chEsperadas(p).includes(numero))
+      return { cls: 'reservada', txt: 'Reservada · ' + p.codigo + (p.nomeCliente ? ' (' + primeiroNome(p.nomeCliente) + ')' : '') + (p.entrega ? ' · sai ' + dataBR(p.entrega) : '') };
+    return null;
+  }
+
+  // ---------- Falar o pedido (§13): lê o texto e preenche o que der. Sem IA paga; o diretor confere antes de salvar. ----------
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  const NUMEROS = { um: 1, uma: 1, dois: 2, duas: 2, 'três': 3, tres: 3, quatro: 4, cinco: 5, seis: 6 };
+  const isoLocal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function dataFalada(trecho) {
+    const t = trecho.toLowerCase(), agora = new Date();
+    if (/\bhoje\b/.test(t)) return isoLocal(agora);
+    if (/depois de amanh/.test(t)) { const d = new Date(); d.setDate(d.getDate() + 2); return isoLocal(d); }
+    if (/\bamanh/.test(t)) { const d = new Date(); d.setDate(d.getDate() + 1); return isoLocal(d); }
+    let m = t.match(/\b(\d{1,2})\s*(?:\/|-|de\s+)\s*(\d{1,2}|[a-zç]+)(?:\s*(?:\/|-|de\s+)\s*(\d{2,4}))?/);
+    if (m) {
+      const mes = /^\d+$/.test(m[2]) ? +m[2] : MESES.indexOf(m[2]) + 1;
+      if (mes >= 1 && mes <= 12) {
+        let ano = m[3] ? +m[3] : agora.getFullYear(); if (ano < 100) ano += 2000;
+        const d = new Date(ano, mes - 1, +m[1]);
+        if (!m[3] && d < new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - 7)) d.setFullYear(ano + 1);
+        if (d.getDate() === +m[1]) return isoLocal(d);
+      }
+    }
+    m = t.match(/\bdia\s+(\d{1,2})\b/);
+    if (m) {
+      const d = new Date(agora.getFullYear(), agora.getMonth(), +m[1]);
+      if (d < new Date(agora.getFullYear(), agora.getMonth(), agora.getDate())) d.setMonth(d.getMonth() + 1);
+      return isoLocal(d);
+    }
+    const i = SEMANA.findIndex(s => new RegExp('\\b' + s).test(t.replace('sabado', 'sábado').replace('terca', 'terça')));
+    if (i >= 0) { const d = new Date(); let dif = (i - d.getDay() + 7) % 7; if (dif === 0) dif = 7; d.setDate(d.getDate() + dif); return isoLocal(d); }
+    return null;
+  }
+  const maiusc = t => t.toLowerCase().split(' ').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
+  function lerFala(texto) {
+    const t = ' ' + String(texto || '').replace(/\s+/g, ' ') + ' ', b = t.toLowerCase(), r = {}, achou = [];
+    const tel = t.match(/(\(?\b\d{2}\)?[\s.-]?9?\s?\d{4}[\s.-]?\d{4}\b)/);
+    if (tel) { r.telefone = tel[1].trim(); achou.push('telefone'); }
+    const val = b.match(/r\$\s*([\d.]+(?:,\d{1,2})?)/) || b.match(/\b([\d.]{2,7}(?:,\d{1,2})?)\s*(?:reais|conto)\b/);
+    if (val) { r.valor = val[1].replace(/\./g, ''); achou.push('valor'); }
+    const ent = b.match(/(entreg\w*|levar|leva|chega\w*|retir\w*|busca\w*)\s+(?:no |na |em |para |pra |o |a )*((?:dia\s+)?\d{1,2}(?:\s*(?:\/|-|de\s+)\s*(?:\d{1,2}|[a-zç]+))?|hoje|amanhã|amanha|depois de amanhã|segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)/);
+    const rec = b.match(/(recolh\w*|busc\w* de volta|devolv\w*|volta)\s+(?:no |na |em |para |pra |o |a )*((?:dia\s+)?\d{1,2}(?:\s*(?:\/|-|de\s+)\s*(?:\d{1,2}|[a-zç]+))?|hoje|amanhã|amanha|depois de amanhã|segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)/);
+    if (ent && dataFalada(ent[2])) { r.entrega = dataFalada(ent[2]); achou.push('data de entrega'); }
+    if (rec && dataFalada(rec[2])) { r.recolha = dataFalada(rec[2]); achou.push('data de recolha'); }
+    if (!r.entrega) { const d = dataFalada(b); if (d) { r.entrega = d; achou.push('data de entrega'); } }
+    // A recolha nunca antes da entrega: "segunda" depois de "sexta" é a segunda seguinte.
+    while (r.entrega && r.recolha && r.recolha < r.entrega) { const d = new Date(r.recolha + 'T12:00:00'); d.setDate(d.getDate() + (/^\d{4}-\d{2}-\d{2}$/.test(r.recolha) && rec && /\d/.test(rec[2]) ? 0 : 7)); if (/\d/.test(rec[2])) d.setMonth(d.getMonth() + 1); r.recolha = isoLocal(d); }
+    const levar = [];
+    const volt = b.match(/\b(110|127|220)\s*(?:v\b|volts?)?/);
+    const chop = b.match(/\b(\d|um|uma|duas|dois|três|tres)?\s*chopeiras?\b/);
+    if (chop || volt) levar.push((chop && chop[1] && (NUMEROS[chop[1]] || +chop[1]) > 1 ? (NUMEROS[chop[1]] || +chop[1]) + ' chopeiras' : 'Chopeira') + (volt ? ' ' + (volt[1] === '127' ? '110' : volt[1]) + ' V' : ''));
+    const rx = /\b(\d+|um|uma|dois|duas|três|tres|quatro|cinco|seis)?\s*(?:barris?|barril|x)?\s*(?:de\s+)?(10|15|20|30|50)\s*(?:l\b|litros?)/g;
+    let m; while ((m = rx.exec(b))) levar.push((m[1] ? (NUMEROS[m[1]] || +m[1]) : 1) + ' × ' + m[2] + ' L');
+    const marca = b.match(/\b(albanos|brahma|krug|l[äa]ut|heineken|amstel|stella|antarctica|original|backer|wals|verace|tr[ée]s lobos)\b/);
+    if (marca) { const nm = marca[1].charAt(0).toUpperCase() + marca[1].slice(1); const ult = levar.length - 1; if (ult >= 0 && / L$/.test(levar[ult])) levar[ult] += ' ' + nm; else levar.push(nm); }
+    if (/\bco2\b|\bgás\b|\bgas\b|cilindro/.test(b)) levar.push('CO₂');
+    if (levar.length) { r.levar = levar.join(' + '); achou.push('o que levar'); }
+    if (/(cliente|ele|ela|vai)\s+(retira|busca|buscar|pegar|pega)|retirada|retira na base|busca na base|busca na garagem/.test(b)) { r.tipo = 'retirada'; achou.push('retirada na base'); }
+    const parcial = /metade|uma parte|parte no|sinal|entrada de|\d+ ?%|por cento/.test(b);
+    if (/\b(já )?pag(o|ou|a)\b(?! não)| quitado/.test(b) && !/não pag|nao pag|falta pagar|vai pagar|a pagar/.test(b)) {
+      if (parcial) { r.pagamentoObs = 'Pagamento parcial (falado): conferir quanto já recebeu'; achou.push('pagamento parcial'); } else { r.pago = true; achou.push('pago'); } }
+    const forma = b.match(/\b(pix|dinheiro|cart[ãa]o|boleto)\b/);
+    if (forma) { r.formaPagamento = forma[1].startsWith('cart') ? 'cartao' : forma[1]; achou.push('forma de pagamento'); }
+    if (/sem nota|não precisa de nota|nao precisa de nota/.test(b)) { r.nota = 'nao'; achou.push('nota'); }
+    else if (/com nota|precisa de nota|nota fiscal|emitir nota/.test(b)) { r.nota = 'sim'; achou.push('nota'); }
+    if (/(sem|falta|faltando|não tem|nao tem|não mandou|nao mandou) (o )?(documento|identidade|rg|cnh)/.test(b)) { r.docFoto = 'nao'; achou.push('documento'); }
+    else if (/\b(documento|identidade|rg|cnh)\b/.test(b)) { r.docFoto = 'sim'; achou.push('documento'); }
+    if (/(sem|falta|faltando|não tem|nao tem|não mandou|nao mandou) (o )?comprovante/.test(b)) { r.docEndereco = 'nao'; achou.push('comprovante'); }
+    else if (/comprovante de (endere|resid)|(documento|identidade|rg|cnh) e (o )?comprovante|(tem|mandou|enviou|recebi|com) (o )?comprovante/.test(b)) { r.docEndereco = 'sim'; achou.push('comprovante'); }
+    const bai = t.match(/\bbairro\s+(?:é\s+|do\s+|da\s+)?([A-Za-zÀ-ÿ' ]{3,40}?)(?=[,.;]| telefone| tel| entrega| dia| r\$| valor| endere| rua| \d|$)/i);
+    if (bai) { r.bairro = maiusc(bai[1].trim()); achou.push('bairro'); }
+    const end = t.match(/\b((?:rua|r\.|avenida|av\.?|alameda|al\.|praça|travessa|rodovia)\s+[^,]{2,60},?\s*(?:n[º°o.]?\s*)?\d{1,5}[^,.;]{0,30})/i);
+    if (end) { r.endereco = end[1].trim(); achou.push('endereço'); }
+    const nom = t.match(/\b(?:cliente|nome|para o|para a|pro|pra)\s+(?:é\s+|do\s+|da\s+|se chama\s+)?([A-Za-zÀ-ÿ]{3,}(?:\s+(?!de\b|da\b|do\b|e\b|no\b|na\b|dia\b|entrega|bairro|telefone)[A-Za-zÀ-ÿ]{3,})?)/i);
+    if (nom && !/^(dia|entrega|amanh|hoje|base|garagem|festa|evento|chopeira|barril|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo|recolh)/i.test(nom[1])) { r.nome = maiusc(nom[1]); achou.push('nome'); }
+    return { r, achou };
+  }
+
+  // ---------- Novo pedido / editar pedido (§13) ----------
+  async function telaPedidoEditar() {
+    const cod = new URLSearchParams(location.search).get('codigo') || '';
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, cod ? 'Editar ' + cod : 'Novo pedido'), h('p', { class: 'sub' }, 'Carregando…'));
+    const [rc, rp, ri] = await Promise.all([api('pedido'), api('pedidos'), api('patrimonio')]);
+    const clientes = rc.ok ? rc.clientes || [] : [];
+    const pedidos = rp.ok ? rp.pedidos || [] : [];
+    const chopeiras = (ri.ok ? ri.itens || [] : []).filter(i => i.categoria === 'chopeira' && i.situacao !== 'baixado');
+    const atual = cod ? pedidos.find(p => p.codigo === cod) : null;
+    if (cod && !atual) return raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Editar ' + cod), h('div', { class: 'msg erro' }, rp.ok ? 'Pedido não encontrado.' : (rp.erro || 'Erro ao carregar.')));
+    const CHAVE = chaveRasc('pedido', cod || 'novo');
+    const vazio = { cliente: { codigo: '', nome: '', telefone: '', endereco: '', bairro: '', obs: '', alterado: false }, tipo: 'entrega', entrega: '', recolha: '',
+      chopeiras: [], levar: '', valor: '', recebido: '', pago: false, formaPagamento: null, pagamentoObs: '', consigBarris: '', consigValor: '', consigPago: null,
+      nota: null, docFoto: 'pendente', docEndereco: 'pendente', status: 'a-entregar', obs: '', fala: '' };
+    let v = JSON.parse(JSON.stringify(vazio));
+    if (atual) {
+      const f = clientes.find(c => c.codigo === atual.cliente) || {};
+      Object.assign(v, {
+        cliente: { codigo: atual.cliente || '', nome: atual.nomeCliente || f.nome || '', telefone: atual.telefone || f.telefone || '', endereco: atual.endereco || f.endereco || '', bairro: f.bairro || atual.bairro || '', obs: f.obs || '', alterado: false },
+        tipo: atual.tipo === 'retirada' || /retirada|cliente busca/i.test(atual.bairro || '') ? 'retirada' : 'entrega',
+        entrega: atual.entrega || '', recolha: atual.recolha || '', chopeiras: chInstaladas(atual), levar: atual.levar || '',
+        valor: numOk(atual.valor) ? String(atual.valor).replace('.', ',') : '', recebido: numOk(atual.recebido) ? String(atual.recebido).replace('.', ',') : '',
+        pago: !!atual.pago, formaPagamento: atual.formaPagamento || null, pagamentoObs: atual.pagamentoObs || '',
+        consigBarris: atual.consignado?.barris || '', consigValor: numOk(atual.consignado?.valor) ? String(atual.consignado.valor).replace('.', ',') : '', consigPago: atual.consignado?.pagoAntecipado ?? null,
+        nota: atual.nota === true ? 'sim' : atual.nota === false ? 'nao' : null,
+        docFoto: atual.documentos?.foto || 'pendente', docEndereco: atual.documentos?.endereco || 'pendente', status: atual.status, obs: atual.obs || '',
+      });
+    }
+    const rasc = lerLS(CHAVE);
+    const msgTopo = h('div');
+    const form = h('div');
+    const salvarRasc = () => gravarLS(CHAVE, { em: Date.now(), v });
+    let tRasc; const mudou = () => { clearTimeout(tRasc); tRasc = setTimeout(salvarRasc, 600); };
+
+    function desenhar() {
+      const cli = v.cliente;
+      const setCli = k => x => { cli[k] = x; if (cli.codigo) cli.alterado = true; mudou(); };
+      // Cliente
+      const busca = h('input', { type: 'text', placeholder: 'Buscar pelo nome ou telefone…', autocomplete: 'off' });
+      const achados = h('div', { class: 'achados' });
+      busca.addEventListener('input', () => {
+        const q = busca.value.trim().toLowerCase(), d = soDig(q);
+        const lista = q.length < 2 ? [] : clientes.filter(c => c.nome.toLowerCase().includes(q) || (d.length >= 4 && soDig(c.telefone).includes(d)) || c.codigo.toLowerCase() === q).slice(0, 6);
+        achados.replaceChildren(...lista.map(c => h('button', { type: 'button', class: 'achado', onclick: () => { v.cliente = { ...c, alterado: false }; if (!v.bairro) v.bairro = c.bairro; mudou(); desenhar(); } },
+          h('b', {}, c.nome), h('small', {}, [c.codigo, c.telefone, c.bairro].filter(Boolean).join(' · ')))));
+      });
+      const blocoCliente = h('div', { class: 'bloco' }, h('h2', {}, '1. Cliente'),
+        !rc.ok ? h('div', { class: 'msg erro' }, rc.erro || 'Não consegui ler os clientes.') : '',
+        h('div', { class: 'campo' }, busca, achados),
+        h('p', { class: 'sub', style: 'margin:0 0 10px' }, cli.codigo ? ['Cliente: ', h('b', {}, cli.codigo), cli.alterado ? ' · os dados alterados vão para a planilha' : '', ' · ',
+          h('button', { type: 'button', class: 'link', onclick: () => { v.cliente = JSON.parse(JSON.stringify(vazio.cliente)); mudou(); desenhar(); } }, 'trocar por cliente novo')]
+          : 'Cliente novo: o código CLI sai ao salvar. Ou busque acima um cliente já cadastrado.'),
+        campo('Nome', entrada(() => cli.nome, setCli('nome'), { autocomplete: 'off' })),
+        campo('Telefone / WhatsApp', entrada(() => cli.telefone, setCli('telefone'), { inputmode: 'tel', placeholder: '(31) 9…' })),
+        campo(v.tipo === 'retirada' ? 'Endereço do cliente (opcional na retirada)' : 'Endereço da entrega', entrada(() => cli.endereco, setCli('endereco'), { placeholder: 'Rua, número, complemento, cidade' })),
+        campo('Bairro', entrada(() => cli.bairro, setCli('bairro'))),
+        campo('Observação do cliente', entrada(() => cli.obs, setCli('obs'), { placeholder: 'Ex.: ligar ao chegar, prédio com elevador' })),
+        h('p', { class: 'ajuda' }, '🔒 Nome, telefone e endereço vão só para a planilha "Fichas de Clientes" do Drive. Nunca para o GitHub.'));
+      // Datas
+      const blocoDatas = h('div', { class: 'bloco' }, h('h2', {}, '2. Entrega e recolha'),
+        campo('Tipo', escolha([['entrega', '🚚 Entrega no endereço'], ['retirada', '🅿️ Cliente retira na base']], () => v.tipo, x => { v.tipo = x || 'entrega'; mudou(); desenhar(); })),
+        campo(v.tipo === 'retirada' ? 'Data da retirada' : 'Data da entrega', campoData(v.entrega, x => { v.entrega = x; mudou(); })),
+        campo(v.tipo === 'retirada' ? 'Data da devolução' : 'Data da recolha', campoData(v.recolha, x => { v.recolha = x; mudou(); }), 'Pode deixar em branco se ainda não sabe.'));
+      // O que levar
+      const chips = h('div', { class: 'chips-ch' }, chopeiras.map(c => {
+        const onde = ondeEsta(c.numero, pedidos, cod);
+        const sel = v.chopeiras.includes(c.numero);
+        return h('button', { type: 'button', class: 'chip-ch' + (sel ? ' sel' : '') + (onde ? ' ocupada' : ''), onclick: () => {
+          v.chopeiras = sel ? v.chopeiras.filter(x => x !== c.numero) : v.chopeiras.concat(c.numero); mudou(); desenhar(); } },
+          h('b', {}, c.numero), h('small', {}, [c.voltagem, c.torneiras ? c.torneiras + (c.torneiras > 1 ? ' torneiras' : ' torneira') : ''].filter(Boolean).join(' · ')),
+          h('small', { class: 'onde' }, onde ? onde.txt : c.situacao === 'deposito' ? 'Livre' : (SITUACOES.find(s => s[0] === c.situacao) || [0, c.situacao])[1]));
+      }));
+      const blocoLevar = h('div', { class: 'bloco' }, h('h2', {}, '3. O que levar'),
+        campo('Chopeiras', chopeiras.length ? chips : h('p', { class: 'ajuda' }, ri.ok ? 'Nenhuma chopeira no inventário.' : 'Inventário indisponível agora.'), 'Toque para escolher. As marcadas em laranja já estão na rua ou reservadas para outro pedido.'),
+        campo('Barris, CO₂ e o resto', entrada(() => v.levar, x => { v.levar = x; mudou(); }, { multi: true, placeholder: 'Ex.: 1 × 50 L Albanos + CO₂ 9 kg + extratora + regulador' })));
+      // Pagamento
+      const blocoPag = h('div', { class: 'bloco' }, h('h2', {}, '4. Pagamento e nota'),
+        campo('Valor total (R$)', entrada(() => v.valor, x => { v.valor = x; mudou(); }, { inputmode: 'decimal', placeholder: '0,00' })),
+        campo('Já recebido (R$)', entrada(() => v.recebido, x => { v.recebido = x; mudou(); }, { inputmode: 'decimal', placeholder: '0,00' })),
+        campo('Está pago?', escolha([[true, '✅ Pago'], [false, 'Ainda não']], () => v.pago, x => { v.pago = !!x; mudou(); })),
+        campo('Forma de pagamento', escolha(FORMAS, () => v.formaPagamento, x => { v.formaPagamento = x; mudou(); }, { desmarcar: true })),
+        campo('Observação do pagamento', entrada(() => v.pagamentoObs, x => { v.pagamentoObs = x; mudou(); }, { placeholder: 'Ex.: 50% no Pix, resto na entrega' })),
+        campo('Consignado (opcional)', entrada(() => v.consigBarris, x => { v.consigBarris = x; mudou(); }, { placeholder: 'Ex.: 1 × 30 L Albanos' })),
+        campo('Valor do consignado (R$)', entrada(() => v.consigValor, x => { v.consigValor = x; mudou(); }, { inputmode: 'decimal' }), 'Só se tiver consignado.'),
+        campo('Consignado pago antes?', escolha([[true, 'Pago antecipado'], [false, 'Não pago']], () => v.consigPago, x => { v.consigPago = x; mudou(); }, { desmarcar: true })),
+        campo('Precisa de nota fiscal?', escolha([['sim', 'Sim'], ['nao', 'Não']], () => v.nota, x => { v.nota = x; mudou(); }, { desmarcar: true })));
+      // Documentação e situação
+      const blocoDoc = h('div', { class: 'bloco' }, h('h2', {}, '5. Documentação e observações'),
+        campo('Documento com foto', escolha(DOCS, () => v.docFoto, x => { v.docFoto = x || 'pendente'; mudou(); })),
+        campo('Comprovante de endereço', escolha(DOCS, () => v.docEndereco, x => { v.docEndereco = x || 'pendente'; mudou(); }), 'Aqui marca só se tem ou não. A foto do documento não passa pelo sistema.'),
+        cod ? campo('Situação do pedido', escolha(Object.entries(STATUS).map(([k, t]) => [k, t]), () => v.status, x => { v.status = x || v.status; mudou(); })) : '',
+        campo('Observações do pedido', entrada(() => v.obs, x => { v.obs = x; mudou(); }, { multi: true })));
+      form.replaceChildren(blocoFala(), blocoCliente, blocoDatas, blocoLevar, blocoPag, blocoDoc,
+        atual && atual.historico ? h('details', { class: 'bloco' }, h('summary', {}, 'Histórico deste pedido'), h('ul', { class: 'hist' }, atual.historico.map(x => h('li', {}, dataHora(x.em) + ' · ' + x.por + ' · ' + x.acao)))) : '');
+    }
+    // Falar o pedido
+    let gravando = null;
+    function blocoFala() {
+      const caixa = entrada(() => v.fala, x => { v.fala = x; mudou(); }, { multi: true, placeholder: 'Ex.: Cliente João, telefone 31 99999 8888, rua das Flores 120, bairro Santa Tereza, entrega sexta, recolha segunda, chopeira 220, dois barris de 50 litros Albanos, 1300 reais, pagou metade no pix, com nota, mandou documento' });
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const resp = h('div');
+      const btnMic = h('button', { type: 'button', class: 'btn secundario com-ico' + (gravando ? ' gravando' : ''), onclick: () => {
+        if (!SR) return aviso(resp, 'Este navegador não tem o microfone do sistema. Toque na caixa de texto e use o 🎤 do teclado do celular.', 'ok');
+        if (gravando) { gravando.stop(); return; }
+        const rec = new SR(); rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = false;
+        const antes = caixa.value ? caixa.value.trim() + ' ' : '';
+        let falado = '';
+        rec.onresult = e => { falado = ''; for (const res of e.results) falado += res[0].transcript + ' '; caixa.value = antes + falado.trim(); v.fala = caixa.value; mudou(); };
+        rec.onerror = e => aviso(resp, e.error === 'not-allowed' ? 'O celular não deixou usar o microfone. Libere nas configurações ou use o 🎤 do teclado.' : 'O microfone parou. Tente de novo ou use o 🎤 do teclado.');
+        rec.onend = () => { gravando = null; btnMic.classList.remove('gravando'); btnMic.lastChild.textContent = 'Falar o pedido'; };
+        rec.start(); gravando = rec; btnMic.classList.add('gravando'); btnMic.lastChild.textContent = 'Parar de gravar';
+      } }, '🎤 ', 'Falar o pedido');
+      const btnLer = h('button', { type: 'button', class: 'btn principal', onclick: () => {
+        const { r, achou } = lerFala(caixa.value);
+        if (!achou.length) return aviso(resp, 'Não reconheci nada no texto. Preencha os campos abaixo à mão.');
+        const c = v.cliente;
+        const porTel = r.telefone && clientes.find(x => soDig(x.telefone).slice(-8) === soDig(r.telefone).slice(-8));
+        const porNome = !porTel && r.nome && clientes.filter(x => x.nome.toLowerCase().startsWith(r.nome.toLowerCase()));
+        if (porTel) v.cliente = { ...porTel, alterado: false };
+        else {
+          if (r.nome) c.nome = r.nome; if (r.telefone) c.telefone = r.telefone;
+          if (r.endereco) c.endereco = r.endereco; if (r.bairro) c.bairro = r.bairro;
+          if (c.codigo) c.alterado = true;
+        }
+        for (const k of ['tipo', 'entrega', 'recolha', 'levar', 'valor', 'formaPagamento', 'pagamentoObs', 'nota', 'docFoto', 'docEndereco']) if (r[k]) v[k] = r[k];
+        if (r.pago) v.pago = true;
+        mudou(); desenhar();
+        aviso(msgTopo, '✍️ Preenchi: ' + achou.join(', ') + '.' + (porTel ? ' Cliente já cadastrado: ' + porTel.nome + ' (' + porTel.codigo + ').' : '')
+          + (porNome && porNome.length ? ' Parecido com cliente já cadastrado: ' + porNome.map(x => x.nome).join(', ') + ' (busque no campo Cliente).' : '') + ' Confira tudo antes de salvar.', 'ok');
+        msgTopo.scrollIntoView({ block: 'start' });
+      } }, 'Preencher os campos com o texto');
+      return h('details', { class: 'bloco destaque', open: !cod }, h('summary', {}, '🎤 Falar ou colar o pedido'),
+        h('p', { class: 'ajuda', style: 'margin:8px 0' }, 'Fale tudo de uma vez (cliente, telefone, endereço, datas, chopeira, barris, valor, pagamento, nota, documento) ou cole uma mensagem. Depois toque em "Preencher". Sempre confira antes de salvar.'),
+        caixa, h('div', { class: 'linha-botoes', style: 'margin-top:8px' }, btnMic), h('div', { style: 'margin-top:8px' }, btnLer), resp);
+    }
+    function montar() {
+      return { pedido: { codigo: cod || undefined, tipo: v.tipo, entrega: v.entrega, recolha: v.recolha, bairro: v.cliente.bairro, levar: v.levar, chopeiras: v.chopeiras,
+        valor: v.valor, recebido: v.recebido, pago: v.pago, formaPagamento: v.formaPagamento, pagamentoObs: v.pagamentoObs,
+        consignado: v.consigBarris ? { barris: v.consigBarris, valor: v.consigValor, pagoAntecipado: v.consigPago } : null,
+        nota: v.nota, docFoto: v.docFoto, docEndereco: v.docEndereco, status: cod ? v.status : undefined, obs: v.obs },
+        cliente: { ...v.cliente } };
+    }
+    async function salvar() {
+      const c = v.cliente;
+      if (!c.codigo && !c.nome.trim()) return aviso(msgTopo, 'Falta o cliente: busque um cadastrado ou escreva o nome do cliente novo.');
+      if (!v.entrega && v.status !== 'cancelado') return aviso(msgTopo, 'Falta a data de ' + (v.tipo === 'retirada' ? 'retirada.' : 'entrega.'));
+      const resumo = [(c.nome || c.codigo) + (c.telefone ? ' · ' + c.telefone : ''), (v.tipo === 'retirada' ? 'Retirada ' : 'Entrega ') + dataBR(v.entrega) + ' · recolha ' + dataBR(v.recolha),
+        [v.chopeiras.join(', '), v.levar].filter(Boolean).join(' + ') || 'O que levar: (vazio)', 'Valor: ' + (v.valor ? 'R$ ' + v.valor : '—') + (v.pago ? ' · PAGO' : '') + (v.nota === 'sim' ? ' · com nota' : ''),
+        'Documento: ' + (DOCS.find(d => d[0] === v.docFoto) || [0, '—'])[1] + ' · Comprovante: ' + (DOCS.find(d => d[0] === v.docEndereco) || [0, '—'])[1]];
+      const caixa = h('div', { class: 'aviso-app' }, h('div', { class: 'aviso-app-cx' }, h('b', {}, cod ? 'Salvar as mudanças do ' + cod + '?' : 'Salvar o pedido novo?'),
+        h('ul', { class: 'resumo' }, resumo.map(x => h('li', {}, x))),
+        h('button', { class: 'btn principal', onclick: async e => {
+          e.target.disabled = true; e.target.textContent = 'Salvando…';
+          const r = await api('pedido', montar());
+          caixa.remove();
+          if (!r.ok) return aviso(msgTopo, r.erro || 'Não consegui salvar. Tente de novo.');
+          apagarLS(CHAVE);
+          raiz.replaceChildren(faixaDemo(), h('h1', {}, cod ? 'Pedido salvo' : 'Pedido criado'),
+            h('div', { class: 'msg ok' }, (cod ? r.codigo + ' atualizado.' : 'Pedido ' + r.codigo + ' criado para o cliente ' + r.cliente + '.') + (r.demo ? ' (demonstração: nada foi gravado)' : '')),
+            h('div', { class: 'cartoes' }, h('a', { href: '/delivery/pedidos/' }, h('b', {}, 'Ver os pedidos'), h('span', {}, 'Quadro com todos os pedidos')),
+              h('a', { href: '/interno/pedido/' }, h('b', {}, '+ Cadastrar outro'), h('span', {}, 'Novo pedido em branco')),
+              h('a', { href: '/interno/pedido/?codigo=' + encodeURIComponent(r.codigo) }, h('b', {}, '✏️ Abrir ' + r.codigo), h('span', {}, 'Conferir ou mudar de novo'))));
+          scrollTo(0, 0);
+        } }, 'Sim, salvar'),
+        h('button', { class: 'btn secundario', onclick: () => caixa.remove() }, 'Voltar e conferir')));
+      document.body.append(caixa);
+    }
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, cod ? 'Editar ' + cod : 'Novo pedido'),
+      h('p', { class: 'sub' }, cod ? 'Mude o que precisar e toque em Salvar. Cada mudança fica no histórico.' : 'Cadastro feito pelo atendente. O cliente não pede sozinho pelo site.'),
+      msgTopo, form,
+      h('div', { class: 'enviar-fixo' }, h('button', { class: 'btn principal', onclick: salvar }, cod ? '💾 Salvar mudanças' : '💾 Salvar pedido')));
+    if (rasc && rasc.v) {
+      aviso(msgTopo, '');
+      msgTopo.replaceChildren(h('div', { class: 'msg ok' }, 'Continuando o rascunho das ' + horaBR(rasc.em) + '. ',
+        h('button', { type: 'button', class: 'link', onclick: () => { apagarLS(CHAVE); location.reload(); } }, 'Começar do zero')));
+      v = Object.assign(JSON.parse(JSON.stringify(vazio)), rasc.v);
+    }
+    desenhar();
+  }
+  const dataHora = iso => { try { const d = new Date(iso); return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); } catch { return iso; } };
+
+  // ---------- Relatórios (§12) ----------
+  async function telaRelatorios() {
+    const segunda = d => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+    const mais = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    const PERIODOS = [['semana', 'Esta semana'], ['semana-passada', 'Semana passada'], ['mes', 'Este mês'], ['mes-passado', 'Mês passado'], ['tudo', 'Tudo']];
+    function faixa(p) {
+      const h0 = new Date();
+      if (p === 'semana') return [isoLocal(segunda(h0)), isoLocal(mais(segunda(h0), 6))];
+      if (p === 'semana-passada') return [isoLocal(mais(segunda(h0), -7)), isoLocal(mais(segunda(h0), -1))];
+      if (p === 'mes') return [isoLocal(new Date(h0.getFullYear(), h0.getMonth(), 1)), isoLocal(new Date(h0.getFullYear(), h0.getMonth() + 1, 0))];
+      if (p === 'mes-passado') return [isoLocal(new Date(h0.getFullYear(), h0.getMonth() - 1, 1)), isoLocal(new Date(h0.getFullYear(), h0.getMonth(), 0))];
+      return ['', ''];
+    }
+    const hj = isoLocal(new Date());
+    const TIPOS = [['todos', 'Todos', () => true], ['a-entregar', 'A entregar', p => ['a-entregar', 'nao-entregue'].includes(p.status)],
+      ['entregues', 'Entregues', p => ['entregue', 'recolhido'].includes(p.status)], ['a-recolher', 'A recolher', p => p.status === 'entregue'],
+      ['atrasada', 'Recolha atrasada', p => p.status === 'entregue' && !!p.recolha && p.recolha < hj], ['recolhidos', 'Recolhidos', p => p.status === 'recolhido'],
+      ['pagos', 'Pagos', p => p.pago && p.status !== 'cancelado'], ['naopagos', 'Não pagos', p => !p.pago && p.status !== 'cancelado'],
+      ['nota', 'Precisa de nota', p => p.nota === true && p.status !== 'cancelado'], ['cancelados', 'Cancelados', p => p.status === 'cancelado']];
+    const BASES = [['qualquer', 'Entrega ou recolha'], ['entrega', 'Data de entrega'], ['recolha', 'Data de recolha']];
+    let periodo = 'semana', [de, ate] = faixa('semana'), base = 'qualquer', tipo = 'todos';
+    const caixa = h('div', {}, 'Carregando…');
+    const campoDe = campoData(de, x => { de = x; periodo = ''; desenhar(); });
+    const campoAte = campoData(ate, x => { ate = x; periodo = ''; desenhar(); });
+    const chipsPer = h('div', { class: 'filtros' }), chipsBase = h('div', { class: 'filtros' }), chipsTipo = h('div', { class: 'filtros' });
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Relatórios'),
+      h('div', { class: 'nao-imprimir' }, h('p', { class: 'sub' }, 'Escolha o período e o relatório. Depois gere o PDF ou baixe a planilha.'),
+        h('p', { class: 'sub rotulo-filtro' }, '📅 Período'), chipsPer,
+        h('div', { class: 'de-ate' }, campo('De', campoDe), campo('Até', campoAte)),
+        h('p', { class: 'sub rotulo-filtro' }, 'Qual data conta'), chipsBase,
+        h('p', { class: 'sub rotulo-filtro' }, '📋 Relatório'), chipsTipo),
+      caixa);
+    const r = await api('pedidos');
+    if (!r.ok) return aviso(caixa, r.erro || 'Erro ao carregar.');
+    const todos = (r.pedidos || []).slice().sort((a, b) => String(a.entrega || '9').localeCompare(String(b.entrega || '9')) || String(a.codigo).localeCompare(String(b.codigo)));
+    const docTxt = p => p.documentos ? ['Foto ' + ({ sim: '✓', nao: '✗', pendente: '?' }[p.documentos.foto] || '?'), 'End. ' + ({ sim: '✓', nao: '✗', pendente: '?' }[p.documentos.endereco] || '?')].join(' · ') : '—';
+    const notaTxt = p => p.nota === true ? 'Sim' : p.nota === false ? 'Não' : '—';
+    const COLS = [['Pedido', p => p.codigo], ['Cliente', p => p.nomeCliente || p.cliente || ''], ['Bairro', p => p.bairro || ''], ['Entrega', p => dataBR(p.entrega)],
+      ['Recolha', p => dataBR(p.recolha)], ['Situação', p => STATUS[p.status] || p.status || ''], ['Valor', p => numOk(p.valor) ? reais(p.valor) : '—'],
+      ['Recebido', p => numOk(p.recebido) ? reais(p.recebido) : (p.pago && numOk(p.valor) ? reais(p.valor) : '—')], ['Falta', p => { const f = falta(p); return f == null ? '?' : f ? reais(f) : '—'; }],
+      ['Pago', p => p.pago ? 'Sim' : 'Não'], ['Nota', notaTxt], ['Documentos', docTxt]];
+    let lista = [];
+    function filtrar() {
+      const fn = TIPOS.find(t => t[0] === tipo)[2];
+      return todos.filter(p => {
+        if (!fn(p)) return false;
+        if (!de && !ate) return true;
+        const datas = base === 'entrega' ? [p.entrega] : base === 'recolha' ? [p.recolha] : [p.entrega, p.recolha];
+        return datas.some(d => d && (!de || d >= de) && (!ate || d <= ate));
+      });
+    }
+    function desenhar() {
+      chipsPer.replaceChildren(...PERIODOS.map(([k, t]) => h('button', { class: k === periodo ? 'sel' : '', onclick: () => { periodo = k; [de, ate] = faixa(k); campoDe.definir(de); campoAte.definir(ate); desenhar(); } }, t)));
+      chipsBase.replaceChildren(...BASES.map(([k, t]) => h('button', { class: k === base ? 'sel' : '', onclick: () => { base = k; desenhar(); } }, t)));
+      chipsTipo.replaceChildren(...TIPOS.map(([k, t]) => h('button', { class: k === tipo ? 'sel' : '', onclick: () => { tipo = k; desenhar(); } }, t)));
+      lista = filtrar();
+      const validos = lista.filter(p => p.status !== 'cancelado');
+      const soma = f => validos.reduce((t, p) => t + (f(p) || 0), 0);
+      const total = soma(p => numOk(p.valor) ? p.valor : 0);
+      const recebido = soma(p => numOk(p.recebido) ? p.recebido : (p.pago && numOk(p.valor) ? p.valor : 0));
+      const aReceber = soma(p => falta(p) || 0);
+      const semValor = validos.filter(p => !p.pago && falta(p) == null).length;
+      const titulo = (TIPOS.find(t => t[0] === tipo) || [])[1] + ' · ' + (de || ate ? (de ? dataBR(de) : '…') + ' a ' + (ate ? dataBR(ate) : '…') + ' (' + (BASES.find(b => b[0] === base) || [])[1].toLowerCase() + ')' : 'todo o período');
+      caixa.replaceChildren(
+        h('div', { class: 'rel-cab' }, h('b', {}, 'Chopp BH · Relatório de pedidos'), h('div', {}, titulo), h('small', {}, 'Gerado em ' + dataHora(new Date().toISOString()))),
+        h('div', { class: 'rel-resumo' }, [['Pedidos', String(validos.length) + (lista.length > validos.length ? ' (+' + (lista.length - validos.length) + ' cancel.)' : '')], ['Valor total', reais(total)], ['Recebido', reais(recebido)], ['A receber', reais(aReceber) + (semValor ? ' + ' + semValor + ' sem valor' : '')]]
+          .map(([k, x]) => h('div', {}, h('small', {}, k), h('b', {}, x)))),
+        h('div', { class: 'linha-botoes nao-imprimir', style: 'margin:10px 0' },
+          h('button', { class: 'btn secundario', onclick: () => print() }, '🖨️ Gerar PDF'),
+          h('button', { class: 'btn secundario', onclick: baixarPlanilha }, '📊 Baixar planilha')),
+        lista.length ? h('div', { class: 'rel-rolar' }, h('table', { class: 'rel-tabela' },
+          h('thead', {}, h('tr', {}, COLS.map(c => h('th', {}, c[0])))),
+          h('tbody', {}, lista.map(p => h('tr', { class: p.status }, COLS.map(c => h('td', {}, c[1](p)))))))) : h('p', { class: 'sub' }, 'Nenhum pedido neste relatório.'),
+        h('p', { class: 'ajuda nao-imprimir', style: 'margin-top:8px' }, 'PDF: na janela de impressão, escolha "Salvar como PDF". No celular, a tabela rola para o lado.'));
+    }
+    function baixarPlanilha() {
+      const esc = x => { const s = String(x ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+      const linhas = [COLS.map(c => c[0]).join(';')].concat(lista.map(p => COLS.map(c => esc(c[1](p))).join(';')));
+      const blob = new Blob(['﻿' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = h('a', { href: URL.createObjectURL(blob), download: 'relatorio-pedidos-' + (de || 'inicio') + '-a-' + (ate || 'hoje') + '.csv' });
+      document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+    desenhar();
+  }
+
+  // ---------- Inventário com número de patrimônio (§14) ----------
+  async function telaInventario() {
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Inventário'), h('p', { class: 'sub' }, 'Carregando…'));
+    const [ri, rp] = await Promise.all([api('patrimonio'), api('pedidos')]);
+    if (!ri.ok) return raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Inventário'), h('div', { class: 'msg erro' }, ri.erro || 'Erro ao carregar.'));
+    const itens = ri.itens || [], pedidos = rp.ok ? rp.pedidos || [] : [];
+    let cat = 'todos', busca = '';
+    const msg = h('div'), lista = h('div'), resumo = h('div', { class: 'rel-resumo' }), chips = h('div', { class: 'filtros nao-imprimir' });
+    const campoBusca = h('input', { type: 'text', placeholder: 'Buscar: número, marca, descrição…', class: 'nao-imprimir' });
+    campoBusca.addEventListener('input', () => { busca = campoBusca.value.trim().toLowerCase(); desenhar(); });
+    const local = it => {
+      if (it.categoria === 'chopeira' && it.situacao !== 'baixado') { const o = ondeEsta(it.numero, pedidos); if (o) return o; }
+      return { cls: it.situacao, txt: (SITUACOES.find(s => s[0] === it.situacao) || [0, it.situacao || 'Depósito'])[1] };
+    };
+    function desenhar() {
+      const usadas = CATEGORIAS.filter(c => itens.some(i => i.categoria === c[0]));
+      chips.replaceChildren(...[['todos', 'Tudo']].concat(usadas.map(c => [c[0], c[1]])).map(([k, t]) => h('button', { class: k === cat ? 'sel' : '', onclick: () => { cat = k; desenhar(); } }, t)));
+      const vis = itens.filter(i => (cat === 'todos' || i.categoria === cat) && (!busca || [i.numero, i.descricao, i.marca, i.voltagem, i.obs].join(' ').toLowerCase().includes(busca)));
+      const ch = itens.filter(i => i.categoria === 'chopeira' && i.situacao !== 'baixado').map(local);
+      resumo.replaceChildren(...[['Itens', String(itens.filter(i => i.situacao !== 'baixado').length)], ['Chopeiras na rua', String(ch.filter(x => x.cls === 'rua').length)],
+        ['Reservadas', String(ch.filter(x => x.cls === 'reservada').length)], ['No depósito', String(ch.filter(x => x.cls === 'deposito').length)]].map(([k, x]) => h('div', {}, h('small', {}, k), h('b', {}, x))));
+      lista.replaceChildren(vis.length ? '' : h('p', { class: 'sub' }, 'Nada encontrado.'), ...vis.map(it => {
+        const o = local(it);
+        return h('div', { class: 'item-inv ' + o.cls },
+          h('div', { class: 'cab' }, h('span', { class: 'cod' }, it.numero), h('span', { class: 'etq ' + o.cls }, o.txt)),
+          h('div', { class: 'info' }, h('b', {}, it.descricao)),
+          h('div', { class: 'info' }, [it.marca, it.voltagem, it.torneiras ? it.torneiras + (it.torneiras > 1 ? ' torneiras' : ' torneira') : ''].filter(Boolean).join(' · ')),
+          it.obs ? h('div', { class: 'info' }, '📝 ' + it.obs) : '',
+          h('div', { class: 'acoes nao-imprimir' }, h('button', { class: 'btn secundario pequeno', onclick: () => formulario(it) }, '✏️ Editar')));
+      }));
+    }
+    function formulario(it) {
+      const e = it ? { ...it } : { categoria: cat !== 'todos' ? cat : 'chopeira', descricao: '', marca: '', voltagem: '', torneiras: null, situacao: 'deposito', obs: '' };
+      const corpo = h('div');
+      const desenhaForm = () => corpo.replaceChildren(
+        it ? h('p', {}, 'Número de patrimônio: ', h('b', {}, it.numero)) : h('p', { class: 'ajuda' }, 'O número sai sozinho ao salvar (sigla da categoria + próximo número).'),
+        campo('Categoria', escolha(CATEGORIAS.map(c => [c[0], c[1] + ' (' + c[2] + ')']), () => e.categoria, x => { if (!it && x) { e.categoria = x; desenhaForm(); } })),
+        campo('Descrição', entrada(() => e.descricao, x => { e.descricao = x; }, { placeholder: 'Ex.: Cilindro de CO₂ 9 kg, alumínio' })),
+        campo('Marca / modelo', entrada(() => e.marca, x => { e.marca = x; })),
+        e.categoria === 'chopeira' ? [campo('Voltagem', escolha([['110 V', '110 V'], ['220 V', '220 V'], ['bivolt', 'Bivolt']], () => e.voltagem, x => { e.voltagem = x || ''; }, { desmarcar: true })),
+          campo('Torneiras', escolha([[1, '1'], [2, '2'], [3, '3'], [4, '4']], () => e.torneiras, x => { e.torneiras = x; }, { desmarcar: true }))] : '',
+        campo('Situação', escolha(SITUACOES, () => e.situacao, x => { e.situacao = x || 'deposito'; }), 'Chopeira em pedido entregue aparece sozinha como "Na rua". Item que saiu de vez: "Baixado" (não se apaga).'),
+        campo('Observação', entrada(() => e.obs, x => { e.obs = x; }, { multi: true })));
+      desenhaForm();
+      const m = h('div');
+      const caixa = h('div', { class: 'aviso-app' }, h('div', { class: 'aviso-app-cx' }, h('b', {}, it ? 'Editar ' + it.numero : 'Novo item do inventário'), corpo, m,
+        h('button', { class: 'btn principal', onclick: async ev => {
+          if (!e.descricao.trim()) return aviso(m, 'Escreva a descrição.');
+          ev.target.disabled = true;
+          const r = await api('patrimonio', { item: { numero: it ? it.numero : undefined, categoria: e.categoria, descricao: e.descricao, marca: e.marca, voltagem: e.voltagem, torneiras: e.torneiras, situacao: e.situacao, obs: e.obs } });
+          ev.target.disabled = false;
+          if (!r.ok) return aviso(m, r.erro || 'Não consegui salvar.');
+          caixa.remove();
+          if (r.demo) return aviso(msg, 'Demonstração: ' + r.numero + ' seria salvo (nada foi gravado).', 'ok');
+          telaInventario();
+        } }, 'Salvar'),
+        h('button', { class: 'btn secundario', onclick: () => caixa.remove() }, 'Cancelar')));
+      document.body.append(caixa);
+    }
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Inventário'),
+      h('p', { class: 'sub' }, 'Tudo o que a empresa tem, com número de patrimônio. Onde está cada chopeira vem dos pedidos.'),
+      h('div', { class: 'rel-cab so-imprimir' }, h('b', {}, 'Chopp BH · Inventário'), h('small', {}, 'Gerado em ' + dataHora(new Date().toISOString()))),
+      msg, resumo,
+      h('div', { class: 'linha-botoes nao-imprimir', style: 'margin:10px 0' },
+        h('button', { class: 'btn principal', onclick: () => formulario(null) }, '+ Novo item'),
+        h('button', { class: 'btn secundario', onclick: () => print() }, '🖨️ PDF')),
+      campoBusca, h('div', { style: 'height:8px' }), chips, lista);
+    desenhar();
   }
 
   // ---------- Aviso "instalar o app" (diretor, 10/12) ----------
@@ -948,7 +1416,7 @@
   }
 
   // ---------- Início ----------
-  const AREA_PAGINA = { inicio: '*', tutorial: '*', rota: 'delivery', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'admin' };
+  const AREA_PAGINA = { inicio: '*', tutorial: '*', rota: 'delivery', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'admin', 'pedido-editar': 'admin', relatorios: 'admin' };
   (async function iniciar() {
     const r = await api('eu');
     if (!r.ok) { cabecalho(); return telaLogin(r.demo); }
@@ -965,6 +1433,8 @@
     if (pagina === 'tutorial') return telaTutorial();
     if (pagina === 'menu-beertruck') return telaMenuBeerTruck();
     if (pagina === 'inventario') return telaInventario();
+    if (pagina === 'pedido-editar') return telaPedidoEditar();
+    if (pagina === 'relatorios') return telaRelatorios();
     if (FICHAS[pagina]) return telaFicha(FICHAS[pagina]);
   })();
 })();
