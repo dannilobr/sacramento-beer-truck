@@ -4,6 +4,7 @@
 //   POST { acao: 'editar', usuario, nome, areas, bloqueado } -> muda nome, áreas ou bloqueio
 //   POST { acao: 'senha', usuario }                   -> gera nova senha provisória (a antiga deixa de valer)
 // Na planilha só vai o HASH da senha provisória (scrypt). Ninguém dá "admin" pelo site: só na planilha, pelo diretor.
+const crypto = require('crypto');
 const L = require('./_lib');
 
 const USUARIOS_DEMO = [
@@ -15,7 +16,50 @@ const USUARIOS_DEMO = [
 const limparAreas = a => [...new Set((Array.isArray(a) ? a : String(a || '').split(/[,\s]+/)).map(x => String(x).trim().toLowerCase()).filter(x => x in L.AREAS))];
 const limparNome = n => String(n || '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 60);
 
+// ---------- Login com GitHub do usuário master (v1.9; junto aqui para caber no limite de 12 funções do plano grátis da Vercel) ----------
+//   GET /api/usuarios?github=entrar  -> manda para o GitHub (precisa estar logado com área admin)
+//   GET /api/usuarios?code=...       -> volta do GitHub: só a conta do diretor (número fixo) libera Acessos por 2 horas
+// Não pede nenhuma permissão do GitHub (só lê o perfil público) e não guarda o token.
+function voltar(res, para) { res.statusCode = 302; res.setHeader('Location', para); res.setHeader('Cache-Control', 'no-store'); res.end(); }
+async function loginGithub(req, res, url, code) {
+    if (!L.OAUTH_PRONTO) return voltar(res, '/interno/acessos/?github=desligado');
+  if (!code) { // ida
+    const s = L.sessao(req);
+    if (!s || !s.a.includes('admin')) return voltar(res, '/interno/acessos/?github=sem-login');
+    const estado = crypto.randomBytes(24).toString('base64url');
+    res.setHeader('Set-Cookie', `gh_estado=${L.assinar({ e: estado, exp: Date.now() + 10 * 60e3 })}; Path=/api/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+    const ida = new URL('https://github.com/login/oauth/authorize');
+    ida.searchParams.set('client_id', L.E.GITHUB_OAUTH_ID);
+    ida.searchParams.set('state', estado);
+    ida.searchParams.set('allow_signup', 'false');
+    return voltar(res, ida.toString());
+  }
+  const guardado = L.verificarAssinatura(L.lerCookie(req, 'gh_estado'));
+  const estado = url.searchParams.get('state') || '';
+  if (!guardado || !L.iguais(guardado.e, estado)) return voltar(res, '/interno/acessos/?github=expirou');
+  try {
+    const t = await fetch('https://github.com/login/oauth/access_token', { method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: L.E.GITHUB_OAUTH_ID, client_secret: L.E.GITHUB_OAUTH_SEGREDO, code }) });
+    const tj = await t.json();
+    if (!tj.access_token) return voltar(res, '/interno/acessos/?github=falhou');
+    const u = await fetch('https://api.github.com/user', { headers: { Authorization: `Bearer ${tj.access_token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'choppbh-sistema-interno' } });
+    const gh = await u.json();
+    if (gh.id !== L.MASTER_GITHUB.id) {
+      console.error('github: conta recusada', JSON.stringify({ login: gh.login }));
+      return voltar(res, '/interno/acessos/?github=recusado');
+    }
+    L.gravarMaster(res, gh);
+    return voltar(res, '/interno/acessos/?github=ok');
+  } catch (e) {
+    console.error('github', e.message);
+    return voltar(res, '/interno/acessos/?github=falhou');
+  }
+}
+
 module.exports = async (req, res) => {
+  const url = new URL(req.url, 'https://www.choppbh.com.br');
+  if (req.method === 'GET' && (url.searchParams.get('github') === 'entrar' || url.searchParams.get('code'))) return loginGithub(req, res, url, url.searchParams.get('code'));
   const s = L.sessao(req);
   if (!s || !s.a.includes('admin')) return L.responder(res, 401, { erro: 'Só o administrador principal mexe nos acessos.' });
   if (s.t) return L.responder(res, 403, { erro: 'Troque a senha provisória primeiro.', trocar: true });
