@@ -10,7 +10,7 @@ const DEMONSTRACAO = [
 
 module.exports = async (req, res) => {
   const s = L.sessao(req);
-  if (!L.podeUsar(s, 'delivery')) return L.responder(res, 401, { erro: 'Faça o login.' });
+  if (!L.podeUsar(s, ['delivery', 'pedidos', 'relatorios', 'financeiro', 'inventario'])) return L.responder(res, 401, { erro: 'Faça o login.' });
   if (s.t) return L.responder(res, 403, { erro: 'Troque a senha provisória primeiro.', trocar: true });
   if (L.DEMO) return L.responder(res, 200, { ok: true, demo: true, pedidos: DEMONSTRACAO });
   try {

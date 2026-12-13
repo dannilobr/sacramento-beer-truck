@@ -284,8 +284,9 @@
     ['delivery', '/delivery/pedidos/', 'Pedidos', 'pedidos'], ['delivery', '/delivery/rota/', 'Rota', 'rota'], ['delivery', '/delivery/entrega/', 'Entrega', 'entrega'],
     ['delivery', '/delivery/recolha/', 'Recolha', 'recolha'], ['delivery', '/delivery/estoque/', 'Estoque total', 'estoque-semanal'],
     ['beertruck', '/beertruck/relatorio/caixa/', 'Caixa BT', 'caixa'], ['beertruck', '/beertruck/relatorio/estoque/', 'Estoque BT', 'estoque-praca'],
-    ['recibos', '/beertruck/recibos/', 'Recibos', 'recibo'], ['admin', '/interno/pedido/', '➕ Novo pedido', 'pedido-editar'],
-    ['admin', '/interno/relatorios/', '📊 Relatórios', 'relatorios'], ['admin', '/inventario/', '🗂️ Inventário', 'inventario'],
+    ['recibos', '/beertruck/recibos/', 'Recibos', 'recibo'], ['pedidos', '/interno/pedido/', '➕ Novo pedido', 'pedido-editar'],
+    ['relatorios', '/interno/relatorios/', '📊 Relatórios', 'relatorios'], ['financeiro', '/interno/financeiro/', '💰 Financeiro', 'financeiro'],
+    ['inventario', '/inventario/', '🗂️ Inventário', 'inventario'], ['admin', '/interno/acessos/', '🔐 Acessos', 'acessos'],
   ];
   const pode = area => !!EU && (area === '*' || EU.areas.includes('admin') || EU.areas.includes(area));
   function cabecalho() {
@@ -359,8 +360,8 @@
     }
     const naFaixa = (p, f) => !f || [p.entrega, p.recolha].some(d => d && d >= f[0] && d <= f[1]);
     raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Pedidos'),
-      pode('admin') ? h('div', { class: 'linha-botoes', style: 'margin:6px 0 12px' }, h('a', { class: 'btn principal', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: '/interno/pedido/' }, '+ Novo pedido'),
-        h('a', { class: 'btn secundario', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: '/interno/relatorios/' }, '📊 Relatórios')) : '',
+      pode('pedidos') || pode('relatorios') ? h('div', { class: 'linha-botoes', style: 'margin:6px 0 12px' }, pode('pedidos') ? h('a', { class: 'btn principal', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: '/interno/pedido/' }, '+ Novo pedido') : '',
+        pode('relatorios') ? h('a', { class: 'btn secundario', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none', href: '/interno/relatorios/' }, '📊 Relatórios') : '') : '',
       cartaoClima(), h('p', { class: 'sub' }, 'Em aberto primeiro. Toque em "Iniciar entrega" ou "Iniciar recolha".'), filtros,
       h('p', { class: 'sub rotulo-filtro' }, '📅 Data (entrega ou recolha)'), filtrosData, lista);
     const r = await api('pedidos');
@@ -394,7 +395,7 @@
           !p.pago ? h('div', { class: 'info pendente' }, '💰 ', textoPendencia(p), p.pagamentoObs ? ' · ' + p.pagamentoObs : '') : '',
           p.consignado ? h('div', { class: 'info' }, '🛢️ ', textoConsignado(p)) : '',
           p.obs ? h('div', { class: 'info' }, '📝 ', p.obs) : '',
-          pode('admin') && (p.nota != null || p.documentos) ? h('div', { class: 'info' }, '🧾 Nota: ', h('b', {}, p.nota === true ? 'sim' : p.nota === false ? 'não' : '—'),
+          pode('pedidos') && (p.nota != null || p.documentos) ? h('div', { class: 'info' }, '🧾 Nota: ', h('b', {}, p.nota === true ? 'sim' : p.nota === false ? 'não' : '—'),
             p.documentos ? ' · 🪪 Documento: ' + ({ sim: 'tem', nao: 'não tem', pendente: 'pendente' }[p.documentos.foto] || '—') + ' · Comprovante: ' + ({ sim: 'tem', nao: 'não tem', pendente: 'pendente' }[p.documentos.endereco] || '—') : '') : '',
           h('div', { class: 'acoes' },
             p.endereco ? botoesMapa(p.endereco) : '',
@@ -402,7 +403,7 @@
             p.telefone ? botaoZap(p.telefone) : '',
             ['a-entregar', 'nao-entregue'].includes(p.status) ? h('a', { class: 'cheio', href: '/delivery/entrega/?pedido=' + encodeURIComponent(p.codigo) }, temRascunho('entrega', p.codigo) ? '▶️ Continuar entrega' : '▶️ Iniciar entrega') : '',
             p.status === 'entregue' ? h('a', { class: 'cheio', href: '/delivery/recolha/?pedido=' + encodeURIComponent(p.codigo) }, temRascunho('recolha', p.codigo) ? '▶️ Continuar recolha' : '▶️ Iniciar recolha') : '',
-            pode('admin') ? h('a', { class: 'editar', href: '/interno/pedido/?codigo=' + encodeURIComponent(p.codigo) }, '✏️ Editar') : ''));
+            pode('pedidos') ? h('a', { class: 'editar', href: '/interno/pedido/?codigo=' + encodeURIComponent(p.codigo) }, '✏️ Editar') : ''));
       }));
     }
     desenhar();
@@ -527,7 +528,7 @@
 
   // ---------- Tutorial (diretor, 11/12). REGRA: toda mudança no sistema atualiza este passo a passo e as fotos
   // (SISTEMA-INTERNO.md §0). As fotos são da tela de DEMONSTRAÇÃO (sem dado de cliente), em /sistema/tutorial/.
-  const TUTORIAL_VERSAO = 'v1.8 · 13/12/2026';
+  const TUTORIAL_VERSAO = 'v1.9 · 13/12/2026';
   const TUTORIAL = [
     { area: '*', titulo: '1. Entrar e instalar no celular', img: '01-entrar', passos: [
       'Abra choppbh.com.br/interno e digite o seu usuário e a senha que o diretor passou.',
@@ -570,7 +571,7 @@
     { area: 'beertruck', titulo: '9. Beer Truck: caixa e estoque', img: '', passos: [
       'Caixa BT: no fim da praça, conte as notas e moedas de entrada e saída e envie.',
       'Estoque BT: o que saiu e o que voltou do caminhão.'] },
-    { area: 'admin', titulo: '10. Novo pedido e editar (diretor)', img: '09-novo-pedido', passos: [
+    { area: 'pedidos', titulo: '10. Novo pedido e editar', img: '09-novo-pedido', passos: [
       'Toque em "➕ Novo pedido" (no Início, no menu ou em Pedidos). Quem cadastra é o atendente; o cliente não pede sozinho pelo site.',
       'Atalho: abra "🎤 Falar ou colar o pedido", toque em "Falar o pedido" e diga tudo (cliente, telefone, endereço, bairro, datas, chopeira, barris, valor, pagamento, nota, documento). Ou cole a mensagem do cliente. Toque em "Preencher os campos com o texto".',
       'Sem o botão de microfone? Toque na caixa de texto e use o 🎤 do teclado do celular.',
@@ -578,16 +579,27 @@
       'Toque em "💾 Salvar pedido" e confira o resumo. O código P-… sai sozinho. O cliente novo ganha o código CLI-… na planilha do Drive.',
       'Para mudar um pedido: em Pedidos, toque em "✏️ Editar". Ali dá para mudar a situação (até Cancelado). Tudo fica no histórico do pedido.',
       'O rascunho fica salvo neste celular até salvar o pedido.'] },
-    { area: 'admin', titulo: '11. Relatórios (diretor)', img: '10-relatorios', passos: [
+    { area: 'relatorios', titulo: '11. Relatórios', img: '10-relatorios', passos: [
       'Toque em "📊 Relatórios". Escolha o período (Esta semana, Semana passada, Este mês, Mês passado, Tudo) ou digite De e Até.',
       'Escolha qual data conta (entrega, recolha ou qualquer uma) e o relatório: A entregar, Entregues, A recolher, Recolha atrasada, Recolhidos, Pagos, Não pagos, Precisa de nota, Cancelados.',
       'O resumo mostra quantos pedidos, valor total, recebido e a receber.',
       '"🖨️ Gerar PDF" abre a impressão: escolha "Salvar como PDF". "📊 Baixar planilha" baixa um arquivo que abre no Excel ou no Google Planilhas.'] },
-    { area: 'admin', titulo: '12. Inventário (diretor)', img: '11-inventario', passos: [
+    { area: 'inventario', titulo: '12. Inventário', img: '11-inventario', passos: [
       'Toque em "🗂️ Inventário". Cada item tem um número de patrimônio: CH chopeira, CO cilindro de CO₂, EX extratora, RG regulador, BR barril, EL extensão/elétrica, MV móveis, OU outros.',
       'Onde está cada chopeira vem sozinho dos pedidos: "Na rua" (entregue), "Reservada" (pedido a entregar) ou a situação cadastrada (Depósito, Em conserto, Comodato, Baixado).',
       '"+ Novo item" cadastra um equipamento; o número sai sozinho. "✏️ Editar" muda descrição, marca, situação e observação.',
       'Nada é apagado: o que foi vendido, perdido ou quebrou fica como "Baixado". "🖨️ PDF" gera a lista para imprimir.'] },
+    { area: 'financeiro', titulo: '13. Financeiro', img: '12-financeiro', passos: [
+      'Toque em "💰 Financeiro". Escolha o período (Este mês, Mês passado, Esta semana, Semana passada, Este ano) ou digite De e Até.',
+      'O resumo mostra Entradas, Saídas, Resultado (entradas menos saídas) e o que falta receber dos pedidos com entrega no período.',
+      'Entradas: o que o delivery recebeu (separado por Pix, dinheiro, cartão…), consignado cobrado e o caixa do Beer Truck. Saídas: recibos de despesas (delivery, Beer Truck, geral), vaga e limpeza e devolução de consignado.',
+      'Embaixo vem cada movimento, dia a dia. "🖨️ Gerar PDF" e "📊 Baixar planilha" funcionam como nos Relatórios.'] },
+    { area: 'admin', titulo: '14. Acessos (só o administrador principal)', img: '13-acessos', passos: [
+      'Toque em "🔐 Acessos". Aparecem todas as pessoas que entram no sistema e o que cada uma pode usar.',
+      '"+ Novo usuário": escreva o nome, confira o usuário e marque as áreas (Delivery, Beer Truck, Recibos, Cadastrar pedidos, Relatórios, Financeiro, Inventário). Toque em "Criar usuário".',
+      'O sistema mostra a senha provisória UMA vez: anote e passe para a pessoa. No primeiro acesso ela é obrigada a trocar.',
+      '"✏️ Editar" muda o nome e as áreas (vale no próximo login da pessoa). "🔑 Nova senha" gera outra senha provisória (a antiga para de valer). "🚫 Bloquear" impede a pessoa de entrar; nada é apagado.',
+      'Ninguém ganha a área de administrador pelo site: acessos ficam só com você.'] },
   ];
   function telaTutorial() {
     const itens = TUTORIAL.filter(t => pode(t.area));
@@ -926,13 +938,15 @@
       ['↩️', '/delivery/recolha/', 'Recolha', 'Checklist da recolha'], ['🛢️', '/delivery/estoque/', 'Estoque total', 'Contagem semanal e vasilhames']]],
     ['Beer Truck', 'beertruck', [['💵', '/beertruck/relatorio/caixa/', 'Caixa do dia', 'Notas, moedas, vaga e limpeza'], ['🍺', '/beertruck/relatorio/estoque/', 'Estoque do dia', 'Litros e barris da praça']]],
     ['Despesas', 'recibos', [['🧾', '/beertruck/recibos/', 'Recibos', 'Foto de recibo de qualquer despesa']]],
-    ['Diretor', 'admin', [['➕', '/interno/pedido/', 'Novo pedido', 'Cadastrar pedido (pode falar no microfone)'], ['📊', '/interno/relatorios/', 'Relatórios', 'Pedidos por período, pagos, a recolher… em PDF'],
-      ['🗂️', '/inventario/', 'Inventário', 'Patrimônio: chopeiras e equipamentos']]],
+    ['Gestão', ['pedidos', 'relatorios', 'financeiro', 'inventario'], [['➕', '/interno/pedido/', 'Novo pedido', 'Cadastrar pedido (pode falar no microfone)', 'pedidos'], ['📊', '/interno/relatorios/', 'Relatórios', 'Pedidos por período, pagos, a recolher… em PDF', 'relatorios'],
+      ['💰', '/interno/financeiro/', 'Financeiro', 'Entradas, saídas, resultado e a receber', 'financeiro'], ['🗂️', '/inventario/', 'Inventário', 'Patrimônio: chopeiras e equipamentos', 'inventario']]],
+    ['Administração', 'admin', [['🔐', '/interno/acessos/', 'Acessos', 'Criar usuário e escolher o que cada um usa', 'admin']]],
     ['Ajuda', '*', [['📖', '/interno/tutorial/', 'Tutorial', 'Passo a passo de como usar o sistema']]],
   ];
   function telaInicio() {
-    const blocos = GRUPOS.filter(g => pode(g[1])).map(g => h('div', {}, h('h2', { class: 'grupo' }, g[0]),
-      h('div', { class: 'botoes-inicio' }, g[2].map(([ic, url, rot, sub]) => h('a', { href: url }, h('span', { class: 'ic' }, ic), h('b', {}, rot), h('small', {}, sub))))));
+    const podeG = a => Array.isArray(a) ? a.some(pode) : pode(a);
+    const blocos = GRUPOS.filter(g => podeG(g[1])).map(g => h('div', {}, h('h2', { class: 'grupo' }, g[0]),
+      h('div', { class: 'botoes-inicio' }, g[2].filter(c => !c[4] || pode(c[4])).map(([ic, url, rot, sub]) => h('a', { href: url }, h('span', { class: 'ic' }, ic), h('b', {}, rot), h('small', {}, sub))))));
     raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Olá, ' + EU.nome), cartaoClima(), h('p', { class: 'sub' }, 'O que você vai fazer agora?'), ...blocos,
       h('p', { class: 'sub', style: 'margin-top:20px' }, 'Dica: salve esta página na tela inicial do celular.'));
   }
@@ -1390,6 +1404,189 @@
     desenhar();
   }
 
+  // ---------- v1.9: períodos (relatório financeiro) ----------
+  function faixaPeriodo(p) {
+    const segunda = d => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+    const mais = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    const h0 = new Date();
+    if (p === 'semana') return [isoLocal(segunda(h0)), isoLocal(mais(segunda(h0), 6))];
+    if (p === 'semana-passada') return [isoLocal(mais(segunda(h0), -7)), isoLocal(mais(segunda(h0), -1))];
+    if (p === 'mes') return [isoLocal(new Date(h0.getFullYear(), h0.getMonth(), 1)), isoLocal(new Date(h0.getFullYear(), h0.getMonth() + 1, 0))];
+    if (p === 'mes-passado') return [isoLocal(new Date(h0.getFullYear(), h0.getMonth() - 1, 1)), isoLocal(new Date(h0.getFullYear(), h0.getMonth(), 0))];
+    if (p === 'ano') return [h0.getFullYear() + '-01-01', h0.getFullYear() + '-12-31'];
+    return ['', ''];
+  }
+  function baixarCsv(nome, cab, linhas) {
+    const esc = x => { const s = String(x ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const txt = [cab.map(esc).join(';')].concat(linhas.map(l => l.map(esc).join(';'))).join('\r\n');
+    const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' })), download: nome });
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  const valorCsv = v => Number(v || 0).toFixed(2).replace('.', ',');
+
+  // ---------- Relatório financeiro (§16, diretor 13/12) ----------
+  async function telaFinanceiro() {
+    const PERIODOS = [['mes', 'Este mês'], ['mes-passado', 'Mês passado'], ['semana', 'Esta semana'], ['semana-passada', 'Semana passada'], ['ano', 'Este ano']];
+    const NOME_FORMA = Object.fromEntries(FORMAS.concat([['sem', 'Sem forma informada']]));
+    const ORIGEM = { delivery: 'Delivery', beertruck: 'Beer Truck', geral: 'Geral' };
+    let periodo = 'mes', [de, ate] = faixaPeriodo('mes');
+    const caixa = h('div', {}, 'Carregando…');
+    const campoDe = campoData(de, x => { de = x; periodo = ''; carregar(); });
+    const campoAte = campoData(ate, x => { ate = x; periodo = ''; carregar(); });
+    const chipsPer = h('div', { class: 'filtros' });
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Financeiro'),
+      h('div', { class: 'nao-imprimir' }, h('p', { class: 'sub' }, 'Entradas, saídas e o que falta receber no período. Depois gere o PDF ou baixe a planilha.'),
+        h('p', { class: 'sub rotulo-filtro' }, '📅 Período'), chipsPer, h('div', { class: 'de-ate' }, campo('De', campoDe), campo('Até', campoAte))),
+      caixa);
+    const rp = await api('pedidos');
+    if (!rp.ok) return aviso(caixa, rp.erro || 'Erro ao carregar os pedidos.');
+    const pedidos = (rp.pedidos || []).filter(p => p.status !== 'cancelado');
+    const primeiro = n => String(n || '').trim().split(/\s+/)[0] || '';
+    const rotPed = p => p.codigo + (p.nomeCliente ? ' (' + primeiro(p.nomeCliente) + ')' : '');
+    let movs = [], fin = null;
+    async function carregar() {
+      chipsPer.replaceChildren(...PERIODOS.map(([k, t]) => h('button', { class: k === periodo ? 'sel' : '', onclick: () => { periodo = k; [de, ate] = faixaPeriodo(k); campoDe.definir(de); campoAte.definir(ate); carregar(); } }, t)));
+      if (!de || !ate) return aviso(caixa, 'Escolha a data De e a data Até.');
+      caixa.replaceChildren(h('p', { class: 'sub' }, 'Carregando…'));
+      fin = await api('financeiro?de=' + de + '&ate=' + ate);
+      if (!fin.ok) return aviso(caixa, fin.erro || 'Erro ao carregar o financeiro.');
+      desenhar();
+    }
+    function desenhar() {
+      const dentro = d => d && d >= de && d <= ate;
+      movs = [];
+      // Delivery: cada recebimento com data; o que foi recebido sem data (cadastro) conta no dia da entrega.
+      for (const p of pedidos) {
+        const recs = p.recebimentos || [];
+        for (const r of recs) if (dentro(String(r.em || '').slice(0, 10))) movs.push({ dia: String(r.em).slice(0, 10), tipo: 'entrada', grupo: 'Delivery', forma: r.forma || 'sem', desc: 'Pedido ' + rotPed(p) + ' · recebido na ' + (r.ficha || 'ficha'), valor: Number(r.valor) || 0 });
+        const totalRec = numOk(p.recebido) ? p.recebido : (p.pago && numOk(p.valor) ? p.valor : 0);
+        const resto = Math.round((totalRec - recs.reduce((t, r) => t + (Number(r.valor) || 0), 0)) * 100) / 100;
+        const diaResto = p.entrega || p.recolha;
+        if (resto > 0 && dentro(diaResto)) movs.push({ dia: diaResto, tipo: 'entrada', grupo: 'Delivery', forma: p.formaPagamento || 'sem', desc: 'Pedido ' + rotPed(p) + ' · recebido antes ou sem data (conta no dia da entrega)', valor: resto });
+        const c = p.consignado;
+        if (c && numOk(c.cobrado) && c.cobrado > 0 && dentro(String(c.cobradoEm || '').slice(0, 10))) movs.push({ dia: String(c.cobradoEm).slice(0, 10), tipo: 'entrada', grupo: 'Consignado', forma: 'sem', desc: 'Consignado do pedido ' + rotPed(p), valor: c.cobrado });
+        if (c && numOk(c.devolvido) && c.devolvido > 0 && dentro(String(c.devolvidoEm || '').slice(0, 10))) movs.push({ dia: String(c.devolvidoEm).slice(0, 10), tipo: 'saida', grupo: 'Devolução de consignado', forma: 'sem', desc: 'Devolução do consignado do pedido ' + rotPed(p), valor: c.devolvido });
+      }
+      for (const c of fin.caixas || []) {
+        const apurado = Math.round((c.saida - c.entrada) * 100) / 100;
+        movs.push({ dia: c.dia, tipo: apurado >= 0 ? 'entrada' : 'saida', grupo: 'Beer Truck (caixa)', forma: 'dinheiro', desc: 'Caixa ' + (c.praca || '') + ': saída ' + reais(c.saida) + ' − entrada ' + reais(c.entrada), valor: Math.abs(apurado) });
+        if (c.despesas > 0) movs.push({ dia: c.dia, tipo: 'saida', grupo: 'Beer Truck (vaga e limpeza)', forma: 'dinheiro', desc: 'Caixa ' + (c.praca || '') + ': vaga ' + reais(c.vaga) + ' + limpeza ' + reais(c.limpeza), valor: c.despesas });
+      }
+      for (const r of fin.recibos || []) movs.push({ dia: r.dia, tipo: 'saida', grupo: 'Recibos · ' + (ORIGEM[r.origem] || r.origem || '?'), forma: 'sem', desc: r.descricao || 'Recibo', valor: r.valor });
+      movs.sort((a, b) => a.dia.localeCompare(b.dia) || a.tipo.localeCompare(b.tipo));
+      const soma = l => Math.round(l.reduce((t, m) => t + m.valor, 0) * 100) / 100;
+      const ent = movs.filter(m => m.tipo === 'entrada'), sai = movs.filter(m => m.tipo === 'saida');
+      const tE = soma(ent), tS = soma(sai), res = Math.round((tE - tS) * 100) / 100;
+      const doPeriodo = pedidos.filter(p => dentro(p.entrega));
+      const vendido = doPeriodo.reduce((t, p) => t + (numOk(p.valor) ? p.valor : 0), 0);
+      const aReceber = doPeriodo.reduce((t, p) => t + (falta(p) || 0), 0);
+      const semValor = doPeriodo.filter(p => !p.pago && falta(p) == null).length;
+      const agrupar = (l, chave) => { const g = {}; for (const m of l) g[chave(m)] = (g[chave(m)] || 0) + m.valor; return Object.entries(g).sort((a, b) => b[1] - a[1]); };
+      const tabelaResumo = (titulo, linhas, total) => h('div', { class: 'bloco fin-bloco' }, h('b', {}, titulo),
+        h('table', { class: 'fin-resumo' }, h('tbody', {}, linhas.length ? linhas.map(([k, v]) => h('tr', {}, h('td', {}, k), h('td', { class: 'num' }, reais(v)))) : h('tr', {}, h('td', {}, 'Nada no período'), h('td', {}, '')),
+          h('tr', { class: 'total' }, h('td', {}, 'Total'), h('td', { class: 'num' }, reais(total))))));
+      const nomeEnt = m => m.grupo === 'Delivery' ? 'Delivery · ' + (NOME_FORMA[m.forma] || m.forma) : m.grupo;
+      caixa.replaceChildren(
+        h('div', { class: 'rel-cab' }, h('b', {}, 'Chopp BH · Relatório financeiro'), h('div', {}, dataBR(de) + ' a ' + dataBR(ate)), h('small', {}, 'Gerado em ' + dataHora(new Date().toISOString()))),
+        h('div', { class: 'rel-resumo' }, [['Entradas', reais(tE)], ['Saídas', reais(tS)], ['Resultado', reais(res)], ['A receber', reais(aReceber) + (semValor ? ' + ' + semValor + ' sem valor' : '')]]
+          .map(([k, x]) => h('div', { class: k === 'Resultado' ? (res >= 0 ? 'positivo' : 'negativo') : '' }, h('small', {}, k), h('b', {}, x)))),
+        h('p', { class: 'ajuda' }, 'Pedidos com entrega no período: ', h('b', {}, String(doPeriodo.length)), ' · valor vendido ', h('b', {}, reais(vendido)), '. Cancelados não contam.'),
+        h('div', { class: 'linha-botoes nao-imprimir', style: 'margin:10px 0' },
+          h('button', { class: 'btn secundario', onclick: () => print() }, '🖨️ Gerar PDF'),
+          h('button', { class: 'btn secundario', onclick: () => baixarCsv('financeiro-' + de + '-a-' + ate + '.csv', ['Data', 'Tipo', 'Origem', 'Forma', 'Descrição', 'Valor'],
+            movs.map(m => [dataBR(m.dia), m.tipo === 'entrada' ? 'Entrada' : 'Saída', m.grupo, NOME_FORMA[m.forma] || m.forma, m.desc, (m.tipo === 'saida' ? '-' : '') + valorCsv(m.valor)])) }, '📊 Baixar planilha')),
+        h('div', { class: 'fin-grade' }, tabelaResumo('💵 Entradas', agrupar(ent, nomeEnt), tE), tabelaResumo('💸 Saídas', agrupar(sai, m => m.grupo), tS)),
+        h('h2', { class: 'grupo' }, 'Movimentos do período'),
+        movs.length ? h('div', { class: 'rel-rolar' }, h('table', { class: 'rel-tabela fin-mov' },
+          h('thead', {}, h('tr', {}, ['Data', 'Tipo', 'Origem', 'Descrição', 'Valor'].map(c => h('th', {}, c)))),
+          h('tbody', {}, movs.map(m => h('tr', { class: m.tipo }, h('td', {}, dataBR(m.dia)), h('td', {}, m.tipo === 'entrada' ? 'Entrada' : 'Saída'),
+            h('td', {}, m.grupo === 'Delivery' ? 'Delivery · ' + (NOME_FORMA[m.forma] || m.forma) : m.grupo), h('td', {}, m.desc), h('td', { class: 'num' }, (m.tipo === 'saida' ? '− ' : '') + reais(m.valor))))))) : h('p', { class: 'sub' }, 'Nenhum movimento no período.'),
+        h('p', { class: 'ajuda', style: 'margin-top:8px' }, 'Como a conta é feita: Delivery = o que os entregadores receberam (com a data da ficha) mais o que já estava pago no cadastro (conta no dia da entrega). Beer Truck = saída do caixa menos a entrada (troco). Saídas = recibos de despesas, vaga e limpeza e devoluções de consignado. A receber = o que falta dos pedidos com entrega no período.'));
+    }
+    carregar();
+  }
+
+  // ---------- Administração de acessos (§15, só o administrador principal) ----------
+  async function telaAcessos() {
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Acessos'), h('p', { class: 'sub' }, 'Carregando…'));
+    const r = await api('usuarios');
+    if (!r.ok) return raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Acessos'), h('div', { class: 'msg erro' }, r.erro || 'Erro ao carregar.'));
+    const AREAS = r.areas || {}, usuarios = r.usuarios || [];
+    const msg = h('div');
+    const semAcento = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    function chipsAreas(sel) {
+      const caixa = h('div', { class: 'areas-sel' });
+      const desenha = () => caixa.replaceChildren(...Object.entries(AREAS).map(([k, t]) => h('button', { type: 'button', class: sel.has(k) ? 'sel' : '', onclick: () => { sel.has(k) ? sel.delete(k) : sel.add(k); desenha(); } }, (sel.has(k) ? '☑ ' : '☐ ') + t)));
+      desenha(); return caixa;
+    }
+    function modal(titulo, conteudo, botoes) {
+      const cx = h('div', { class: 'aviso-app' }, h('div', { class: 'aviso-app-cx' }, h('b', {}, titulo), ...conteudo, ...botoes(() => cx.remove())));
+      document.body.append(cx); return cx;
+    }
+    function mostrarSenha(nome, usuario, senha) {
+      modal('Senha provisória de ' + nome, [
+        h('p', {}, 'Usuário: ', h('b', {}, usuario)),
+        h('div', { class: 'senha-prov' }, senha),
+        h('p', { class: 'ajuda' }, 'Anote e passe para a pessoa (de preferência pessoalmente ou por mensagem que some). No primeiro acesso o sistema obriga a trocar. Esta senha não aparece de novo.')],
+        fechar => [h('button', { class: 'btn secundario', onclick: async ev => { try { await navigator.clipboard.writeText(senha); ev.target.textContent = 'Copiada ✓'; } catch { ev.target.textContent = 'Não deu para copiar: anote'; } } }, '📋 Copiar senha'),
+          h('button', { class: 'btn principal', onclick: () => { fechar(); telaAcessos(); } }, 'Já anotei')]);
+    }
+    async function enviar(corpo, m, botao) {
+      botao.disabled = true;
+      const x = await api('usuarios', corpo);
+      botao.disabled = false;
+      if (!x.ok) { aviso(m, x.erro || 'Não consegui salvar.'); return null; }
+      return x;
+    }
+    function formulario(u) {
+      const e = { nome: u ? u.nome : '', usuario: u ? u.usuario : '', areas: new Set(u ? u.areas.filter(a => a in AREAS) : []) };
+      let usuarioMexido = !!u;
+      const m = h('div');
+      const cUsuario = entrada(() => e.usuario, x => { e.usuario = x.trim().toLowerCase(); usuarioMexido = true; }, { autocomplete: 'off', autocapitalize: 'none', placeholder: 'Ex.: maicon' });
+      const cNome = entrada(() => e.nome, x => { e.nome = x; if (!usuarioMexido) { e.usuario = semAcento(x.trim().split(/\s+/)[0] || '').toLowerCase().replace(/[^a-z0-9]/g, ''); cUsuario.value = e.usuario; } }, { placeholder: 'Nome da pessoa' });
+      modal(u ? 'Editar acesso de ' + u.nome : 'Novo usuário', [
+        campo('Nome', cNome),
+        u ? h('p', {}, 'Usuário: ', h('b', {}, u.usuario)) : campo('Usuário (para entrar)', cUsuario, 'Letras minúsculas, sem espaço e sem acento.'),
+        campo('O que a pessoa pode usar', chipsAreas(e.areas), 'Marque só o necessário. Acessos e administração ficam só com você.'),
+        u ? '' : h('p', { class: 'ajuda' }, 'Ao salvar, o sistema cria uma senha provisória e mostra só uma vez.'), m],
+        fechar => [h('button', { class: 'btn principal', onclick: async ev => {
+          if (!e.nome.trim()) return aviso(m, 'Escreva o nome.');
+          if (!e.areas.size) return aviso(m, 'Marque pelo menos uma área.');
+          const x = await enviar(u ? { acao: 'editar', usuario: u.usuario, nome: e.nome, areas: [...e.areas] } : { acao: 'criar', nome: e.nome, usuario: e.usuario, areas: [...e.areas] }, m, ev.target);
+          if (!x) return;
+          fechar();
+          if (x.senha) return mostrarSenha(e.nome, e.usuario, x.senha);
+          if (x.demo) return aviso(msg, 'Demonstração: nada foi gravado.', 'ok');
+          telaAcessos();
+        } }, u ? 'Salvar' : 'Criar usuário'), h('button', { class: 'btn secundario', onclick: fechar }, 'Cancelar')]);
+    }
+    function confirmar(texto, ajuda, rotulo, corpo, depois) {
+      const m = h('div');
+      modal(texto, [h('p', { class: 'ajuda' }, ajuda), m], fechar => [h('button', { class: 'btn principal', onclick: async ev => {
+        const x = await enviar(corpo, m, ev.target); if (!x) return; fechar(); depois(x);
+      } }, rotulo), h('button', { class: 'btn secundario', onclick: fechar }, 'Cancelar')]);
+    }
+    const situacao = u => u.admin ? ['admin', 'Administrador principal'] : u.bloqueado ? ['bloqueado', 'Bloqueado'] : u.provisoria && !u.temSenha ? ['provisoria', 'Falta trocar a senha'] : ['ativo', 'Ativo'];
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'Acessos'),
+      h('p', { class: 'sub' }, 'Quem entra no sistema e o que cada um pode usar. Só você (administrador principal) vê esta página.'),
+      msg,
+      h('div', { class: 'linha-botoes', style: 'margin:6px 0 12px' }, h('button', { class: 'btn principal', onclick: () => formulario(null) }, '+ Novo usuário')),
+      ...usuarios.map(u => {
+        const [cls, txt] = situacao(u);
+        return h('div', { class: 'item-inv usuario ' + cls },
+          h('div', { class: 'cab' }, h('span', { class: 'cod' }, u.nome || u.usuario), h('span', { class: 'etq ' + cls }, txt)),
+          h('div', { class: 'info' }, 'Usuário: ', h('b', {}, u.usuario)),
+          h('div', { class: 'info' }, u.admin ? 'Tudo, inclusive acessos (só se altera na planilha do Drive).' : u.areas.map(a => AREAS[a] || a).join(' · ') || 'Nenhuma área'),
+          u.admin || u.usuario === EU.usuario ? '' : h('div', { class: 'acoes linha-botoes' },
+            h('button', { class: 'btn secundario pequeno', onclick: () => formulario(u) }, '✏️ Editar'),
+            h('button', { class: 'btn secundario pequeno', onclick: () => confirmar('Gerar nova senha para ' + u.nome + '?', 'A senha atual deixa de valer. A pessoa entra com a nova senha provisória e troca no primeiro acesso.', 'Gerar nova senha',
+              { acao: 'senha', usuario: u.usuario }, x => x.senha ? mostrarSenha(u.nome, u.usuario, x.senha) : telaAcessos()) }, '🔑 Nova senha'),
+            h('button', { class: 'btn secundario pequeno', onclick: () => confirmar((u.bloqueado ? 'Desbloquear ' : 'Bloquear ') + u.nome + '?', u.bloqueado ? 'A pessoa volta a conseguir entrar.' : 'A pessoa não consegue mais entrar. Se ela estiver com o sistema aberto, sai em até 12 horas. Nada é apagado.',
+              u.bloqueado ? 'Desbloquear' : 'Bloquear', { acao: 'editar', usuario: u.usuario, bloqueado: !u.bloqueado }, x => x.demo ? aviso(msg, 'Demonstração: nada foi gravado.', 'ok') : telaAcessos()) }, u.bloqueado ? '✅ Desbloquear' : '🚫 Bloquear')));
+      }),
+      h('p', { class: 'ajuda', style: 'margin-top:12px' }, 'Mudança de áreas vale a partir do próximo login da pessoa. Senhas não aparecem aqui: o sistema guarda só um código embaralhado.'));
+  }
+
   // ---------- Aviso "instalar o app" (diretor, 10/12) ----------
   let pedidoInstalar = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; avisoInstalar(); });
@@ -1416,7 +1613,7 @@
   }
 
   // ---------- Início ----------
-  const AREA_PAGINA = { inicio: '*', tutorial: '*', rota: 'delivery', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'admin', 'pedido-editar': 'admin', relatorios: 'admin' };
+  const AREA_PAGINA = { inicio: '*', tutorial: '*', rota: 'delivery', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'inventario', 'pedido-editar': 'pedidos', relatorios: 'relatorios', financeiro: 'financeiro', acessos: 'admin' };
   (async function iniciar() {
     const r = await api('eu');
     if (!r.ok) { cabecalho(); return telaLogin(r.demo); }
@@ -1435,6 +1632,8 @@
     if (pagina === 'inventario') return telaInventario();
     if (pagina === 'pedido-editar') return telaPedidoEditar();
     if (pagina === 'relatorios') return telaRelatorios();
+    if (pagina === 'financeiro') return telaFinanceiro();
+    if (pagina === 'acessos') return telaAcessos();
     if (FICHAS[pagina]) return telaFicha(FICHAS[pagina]);
   })();
 })();
