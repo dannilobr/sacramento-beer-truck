@@ -30,10 +30,12 @@ module.exports = async (req, res) => {
     for (const p of pedidos) {
       const aberto = ['a-entregar', 'nao-entregue', 'entregue'].includes(p.status);
       // Retirada (o cliente busca na garagem/base) não é parada de carro: vai por último (regra da rota, SISTEMA-INTERNO.md §2A).
-      const retirada = /retirada|cliente busca/i.test([p.bairro, p.levar, p.obs].join(' '));
-      const tipo = p.status === 'entregue' ? 'recolha' : retirada ? 'retirada' : 'entrega';
+      // v1.8: o pedido cadastrado pelo atendente traz tipo: 'retirada'; os antigos são reconhecidos pelo texto.
+      const retirada = p.tipo === 'retirada' || /retirada|cliente busca/i.test([p.bairro, p.levar, p.obs].join(' '));
+      const fase = p.status === 'entregue' ? 'recolha' : 'entrega';
+      const tipo = retirada ? 'retirada' : fase;
       const entra = escolhidos.length ? (aberto && escolhidos.includes(p.codigo))
-        : (tipo !== 'recolha' ? ['a-entregar', 'nao-entregue'].includes(p.status) && p.entrega === dia : p.status === 'entregue' && p.recolha === dia);
+        : (fase === 'entrega' ? ['a-entregar', 'nao-entregue'].includes(p.status) && p.entrega === dia : p.status === 'entregue' && p.recolha === dia);
       if (entra) paradas.push({ codigo: p.codigo, cliente: p.cliente, bairro: p.bairro, tipo });
     }
     if (!paradas.length) return L.responder(res, 200, { ok: true, dia, paradas: [], semEndereco: [] });
