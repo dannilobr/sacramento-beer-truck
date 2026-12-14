@@ -286,7 +286,7 @@
     ['beertruck', '/beertruck/relatorio/caixa/', 'Caixa BT', 'caixa'], ['beertruck', '/beertruck/relatorio/estoque/', 'Estoque BT', 'estoque-praca'],
     ['recibos', '/beertruck/recibos/', 'Recibos', 'recibo'], ['pedidos', '/interno/pedido/', '➕ Novo pedido', 'pedido-editar'],
     ['relatorios', '/interno/relatorios/', '📊 Relatórios', 'relatorios'], ['financeiro', '/interno/financeiro/', '💰 Financeiro', 'financeiro'],
-    ['inventario', '/inventario/', '🗂️ Inventário', 'inventario'], ['sacrapacks', '/interno/sacrapacks/', '📦 SACRAPACKS', 'sacrapacks'], ['admin', '/interno/acessos/', '🔐 Acessos', 'acessos'],
+    ['inventario', '/inventario/', '🗂️ Inventário', 'inventario'], ['admin', '/interno/sacrapacks/', '📦 SACRAPACKS', 'sacrapacks'], ['admin', '/interno/acessos/', '🔐 Acessos', 'acessos'],
   ];
   const pode = area => !!EU && (area === '*' || EU.areas.includes('admin') || EU.areas.includes(area));
   function cabecalho() {
@@ -601,13 +601,14 @@
       '"✏️ Editar" muda o nome e as áreas (vale no próximo login da pessoa). "🔑 Nova senha" gera outra senha provisória (a antiga para de valer). "🚫 Bloquear" impede a pessoa de entrar; nada é apagado.',
       'Ninguém ganha a área de administrador pelo site: acessos ficam só com você.',
       'Segurança extra: ao abrir Acessos, toque em "🔒 Entrar com GitHub" e entre com a sua conta do GitHub. Só a sua conta é aceita, e a liberação vale 2 horas.'] },
-    { area: 'sacrapacks', titulo: '15. Pedidos da SACRAPACKS', img: '14-sacrapacks', passos: [
+    { area: 'admin', titulo: '15. Pedidos da SACRAPACKS (só você)', img: '14-sacrapacks', passos: [
       'Entre por "📦 SACRAPACKS" no menu ou pelo endereço sacrapacks.com.br/pedidos (o mesmo usuário e senha).',
       'A lista mostra o que foi vendido, o que falta receber e os orçamentos. Toque num pedido para abrir e mudar.',
       '"➕ Novo pedido SACRAPACKS": busque o cliente (ou cadastre um novo: empresa, contato, telefone, e-mail, CNPJ, endereço e cidade).',
       'Itens: escolha o produto (growler âmbar ou cristal, copo, tampa, keg 30 L), liso ou gravado, a unidade (unidade, fardo, caixa, milheiro), a quantidade e o preço. O total é calculado sozinho.',
       'Pagamento: desconto, forma de pagamento e parcelas. "Dividir o total igual" reparte o valor; marque cada parcela como Paga quando o dinheiro cair.',
-      'Os dados do cliente ficam só na planilha "Clientes SACRAPACKS" do Drive; os números ficam separados da Chopp BH.'] },
+      'Os dados do cliente ficam só na planilha "Clientes SACRAPACKS" do Drive; os números ficam separados da Chopp BH.',
+      'Só você (administrador principal) entra aqui. Essa área não aparece em Acessos e não pode ser dada a outra pessoa.'] },
   ];
   function telaTutorial() {
     const itens = TUTORIAL.filter(t => pode(t.area));
@@ -948,7 +949,7 @@
     ['Despesas', 'recibos', [['🧾', '/beertruck/recibos/', 'Recibos', 'Foto de recibo de qualquer despesa']]],
     ['Gestão', ['pedidos', 'relatorios', 'financeiro', 'inventario'], [['➕', '/interno/pedido/', 'Novo pedido', 'Cadastrar pedido (pode falar no microfone)', 'pedidos'], ['📊', '/interno/relatorios/', 'Relatórios', 'Pedidos por período, pagos, a recolher… em PDF', 'relatorios'],
       ['💰', '/interno/financeiro/', 'Financeiro', 'Entradas, saídas, resultado e a receber', 'financeiro'], ['🗂️', '/inventario/', 'Inventário', 'Patrimônio: chopeiras e equipamentos', 'inventario']]],
-    ['SACRAPACKS', 'sacrapacks', [['📦', '/interno/sacrapacks/', 'Pedidos SACRAPACKS', 'Growlers, copos, tampas e kegs: pedidos e a receber', 'sacrapacks']]],
+    ['SACRAPACKS', 'admin', [['📦', '/interno/sacrapacks/', 'Pedidos SACRAPACKS', 'Growlers, copos, tampas e kegs: pedidos e a receber', 'admin']]],
     ['Administração', 'admin', [['🔐', '/interno/acessos/', 'Acessos', 'Criar usuário e escolher o que cada um usa', 'admin']]],
     ['Ajuda', '*', [['📖', '/interno/tutorial/', 'Tutorial', 'Passo a passo de como usar o sistema']]],
   ];
@@ -1820,7 +1821,7 @@
   }
 
   // ---------- Início ----------
-  const AREA_PAGINA = { inicio: '*', tutorial: '*', rota: 'delivery', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'inventario', 'pedido-editar': 'pedidos', relatorios: 'relatorios', financeiro: 'financeiro', acessos: 'admin', sacrapacks: 'sacrapacks' };
+  const AREA_PAGINA = { inicio: '*', tutorial: '*', rota: 'delivery', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'inventario', 'pedido-editar': 'pedidos', relatorios: 'relatorios', financeiro: 'financeiro', acessos: 'admin', sacrapacks: 'admin' };
   (async function iniciar() {
     const r = await api('eu');
     if (!r.ok) { cabecalho(); return telaLogin(r.demo); }

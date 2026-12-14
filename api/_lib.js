@@ -112,7 +112,6 @@ const AREAS = {
   relatorios: 'Relatórios de pedidos',
   financeiro: 'Relatório financeiro',
   inventario: 'Inventário (patrimônio)',
-  sacrapacks: 'SACRAPACKS: pedidos de growlers e copos',
 };
 // Senha provisória gerada pelo site: fácil de ditar, sem letras que confundem (0/O, 1/l).
 function senhaProvisoria() {

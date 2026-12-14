@@ -50,7 +50,8 @@ function montarPedido(e) {
 const proximo = lista => 'SPK-' + String(lista.reduce((m, p) => Math.max(m, parseInt((String(p.codigo).match(/^SPK-(\d+)$/) || [])[1] || 0, 10)), 0) + 1).padStart(3, '0');
 
 module.exports = async (req, res, s) => {
-  if (!L.podeUsar(s, 'sacrapacks')) return L.responder(res, 401, { erro: 'Você não tem acesso aos pedidos da SACRAPACKS.' });
+  // Só o diretor (diretor, 14/12: "somente eu terei acesso"): exige a área admin; "sacrapacks" não se dá pelo site.
+  if (!s || !s.a.includes('admin')) return L.responder(res, 401, { erro: 'Os pedidos da SACRAPACKS são só do diretor.' });
   if (s.t) return L.responder(res, 403, { erro: 'Troque a senha provisória primeiro.', trocar: true });
 
   if (req.method === 'GET') {
