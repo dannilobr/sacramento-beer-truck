@@ -44,6 +44,8 @@ const proximoCodigo = lista => 'P-' + String(lista.reduce((m, p) => Math.max(m, 
 
 module.exports = async (req, res) => {
   const s = L.sessao(req);
+  // SACRAPACKS (v1.10, §17): mesma função, dados separados (outra planilha e outra pasta no GitHub).
+  if (new URL(req.url, 'http://x').searchParams.get('empresa') === 'sacrapacks') return require('./_sacrapacks')(req, res, s);
   if (!L.podeUsar(s, 'pedidos')) return L.responder(res, 401, { erro: 'Você não tem acesso a cadastrar pedidos.' });
   if (s.t) return L.responder(res, 403, { erro: 'Troque a senha provisória primeiro.', trocar: true });
 

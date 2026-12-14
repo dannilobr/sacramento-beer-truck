@@ -149,3 +149,20 @@ td.num{text-align:right;white-space:nowrap}
 }
 .linha-botoes{display:flex;gap:8px}.linha-botoes>.btn{flex:1;margin:0}
 .item-inv .cod{white-space:nowrap}.item-inv .cab .etq{text-align:right}
+
+/* v1.10 SACRAPACKS (§17) */
+.spk-resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}
+.spk-resumo>div{background:var(--card);border:1px solid var(--borda);border-radius:var(--r);padding:10px}
+.spk-resumo small{display:block;color:var(--cinza);font-size:12px}.spk-resumo b{font-size:16px;white-space:nowrap}
+.spk-resumo>div.alerta b{color:var(--amarelo)}
+.spk-lista{display:flex;flex-direction:column;gap:10px}
+.spk-card{display:block;background:var(--card);border:1px solid var(--borda);border-radius:var(--r);padding:12px;color:var(--txt);text-decoration:none}
+.spk-card small{color:var(--cinza);display:block;margin:4px 0}
+.spk-topo{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.spk-valores{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}.spk-valores .saida{color:var(--amarelo)}.spk-valores .entrada{color:var(--verde)}
+.spk-item,.spk-parc{border:1px solid var(--borda);border-radius:var(--r);padding:10px;margin-bottom:10px}
+.spk-duas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.spk-total{font-size:18px;margin:6px 0 12px}.spk-total b{color:var(--gold)}
+.ajuda.alerta{color:var(--amarelo)}
+a.voltar{display:inline-block;color:var(--gold);margin-bottom:6px;text-decoration:none;font-size:15px}
+@media(max-width:380px){.spk-resumo b{font-size:14px}}

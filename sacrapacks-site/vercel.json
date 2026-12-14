@@ -1,4 +1,11 @@
 {
  "cleanUrls": true,
- "trailingSlash": false
+ "trailingSlash": false,
+ "redirects": [
+  {
+   "source": "/pedidos",
+   "destination": "https://www.choppbh.com.br/interno/sacrapacks/",
+   "permanent": false
+  }
+ ]
 }

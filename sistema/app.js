@@ -286,7 +286,7 @@
     ['beertruck', '/beertruck/relatorio/caixa/', 'Caixa BT', 'caixa'], ['beertruck', '/beertruck/relatorio/estoque/', 'Estoque BT', 'estoque-praca'],
     ['recibos', '/beertruck/recibos/', 'Recibos', 'recibo'], ['pedidos', '/interno/pedido/', '➕ Novo pedido', 'pedido-editar'],
     ['relatorios', '/interno/relatorios/', '📊 Relatórios', 'relatorios'], ['financeiro', '/interno/financeiro/', '💰 Financeiro', 'financeiro'],
-    ['inventario', '/inventario/', '🗂️ Inventário', 'inventario'], ['admin', '/interno/acessos/', '🔐 Acessos', 'acessos'],
+    ['inventario', '/inventario/', '🗂️ Inventário', 'inventario'], ['sacrapacks', '/interno/sacrapacks/', '📦 SACRAPACKS', 'sacrapacks'], ['admin', '/interno/acessos/', '🔐 Acessos', 'acessos'],
   ];
   const pode = area => !!EU && (area === '*' || EU.areas.includes('admin') || EU.areas.includes(area));
   function cabecalho() {
@@ -528,7 +528,7 @@
 
   // ---------- Tutorial (diretor, 11/12). REGRA: toda mudança no sistema atualiza este passo a passo e as fotos
   // (SISTEMA-INTERNO.md §0). As fotos são da tela de DEMONSTRAÇÃO (sem dado de cliente), em /sistema/tutorial/.
-  const TUTORIAL_VERSAO = 'v1.9 · 13/12/2026';
+  const TUTORIAL_VERSAO = 'v1.10 · 14/12/2026';
   const TUTORIAL = [
     { area: '*', titulo: '1. Entrar e instalar no celular', img: '01-entrar', passos: [
       'Abra choppbh.com.br/interno e digite o seu usuário e a senha que o diretor passou.',
@@ -601,6 +601,13 @@
       '"✏️ Editar" muda o nome e as áreas (vale no próximo login da pessoa). "🔑 Nova senha" gera outra senha provisória (a antiga para de valer). "🚫 Bloquear" impede a pessoa de entrar; nada é apagado.',
       'Ninguém ganha a área de administrador pelo site: acessos ficam só com você.',
       'Segurança extra: ao abrir Acessos, toque em "🔒 Entrar com GitHub" e entre com a sua conta do GitHub. Só a sua conta é aceita, e a liberação vale 2 horas.'] },
+    { area: 'sacrapacks', titulo: '15. Pedidos da SACRAPACKS', img: '14-sacrapacks', passos: [
+      'Entre por "📦 SACRAPACKS" no menu ou pelo endereço sacrapacks.com.br/pedidos (o mesmo usuário e senha).',
+      'A lista mostra o que foi vendido, o que falta receber e os orçamentos. Toque num pedido para abrir e mudar.',
+      '"➕ Novo pedido SACRAPACKS": busque o cliente (ou cadastre um novo: empresa, contato, telefone, e-mail, CNPJ, endereço e cidade).',
+      'Itens: escolha o produto (growler âmbar ou cristal, copo, tampa, keg 30 L), liso ou gravado, a unidade (unidade, fardo, caixa, milheiro), a quantidade e o preço. O total é calculado sozinho.',
+      'Pagamento: desconto, forma de pagamento e parcelas. "Dividir o total igual" reparte o valor; marque cada parcela como Paga quando o dinheiro cair.',
+      'Os dados do cliente ficam só na planilha "Clientes SACRAPACKS" do Drive; os números ficam separados da Chopp BH.'] },
   ];
   function telaTutorial() {
     const itens = TUTORIAL.filter(t => pode(t.area));
@@ -941,6 +948,7 @@
     ['Despesas', 'recibos', [['🧾', '/beertruck/recibos/', 'Recibos', 'Foto de recibo de qualquer despesa']]],
     ['Gestão', ['pedidos', 'relatorios', 'financeiro', 'inventario'], [['➕', '/interno/pedido/', 'Novo pedido', 'Cadastrar pedido (pode falar no microfone)', 'pedidos'], ['📊', '/interno/relatorios/', 'Relatórios', 'Pedidos por período, pagos, a recolher… em PDF', 'relatorios'],
       ['💰', '/interno/financeiro/', 'Financeiro', 'Entradas, saídas, resultado e a receber', 'financeiro'], ['🗂️', '/inventario/', 'Inventário', 'Patrimônio: chopeiras e equipamentos', 'inventario']]],
+    ['SACRAPACKS', 'sacrapacks', [['📦', '/interno/sacrapacks/', 'Pedidos SACRAPACKS', 'Growlers, copos, tampas e kegs: pedidos e a receber', 'sacrapacks']]],
     ['Administração', 'admin', [['🔐', '/interno/acessos/', 'Acessos', 'Criar usuário e escolher o que cada um usa', 'admin']]],
     ['Ajuda', '*', [['📖', '/interno/tutorial/', 'Tutorial', 'Passo a passo de como usar o sistema']]],
   ];
@@ -1597,6 +1605,195 @@
       h('p', { class: 'ajuda', style: 'margin-top:12px' }, 'Mudança de áreas vale a partir do próximo login da pessoa. Senhas não aparecem aqui: o sistema guarda só um código embaralhado.'));
   }
 
+  // ================= v1.10 (diretor, 14/12): pedidos da SACRAPACKS — SISTEMA-INTERNO.md §17 =================
+  // Mesmo login; dados separados: clientes na planilha "Clientes SACRAPACKS" (Drive), pedidos em sacrapacks/pedidos/ (GitHub).
+  const SPK_PRODUTOS = [['growler-ambar', 'Growler PET 1 L âmbar'], ['growler-cristal', 'Growler PET 1 L cristal'], ['copo', 'Copo descartável'], ['tampa', 'Tampa'], ['keg-30', 'Keg PET 30 L'], ['outro', 'Outro']];
+  const SPK_UNID = [['un', 'Unidade'], ['fardo', 'Fardo'], ['caixa', 'Caixa'], ['milheiro', 'Milheiro']];
+  const SPK_STATUS = [['orcamento', 'Orçamento'], ['confirmado', 'Confirmado'], ['producao', 'Em produção'], ['entregue', 'Entregue'], ['cancelado', 'Cancelado']];
+  const SPK_FORMAS = [['pix', 'Pix'], ['boleto', 'Boleto'], ['transferencia', 'Transferência'], ['dinheiro', 'Dinheiro'], ['cartao', 'Cartão'], ['outro', 'Outro']];
+  const rot = (lista, v) => (lista.find(x => x[0] === v) || [0, v || '—'])[1];
+  const nBR = s => { if (s === '' || s == null) return 0; const n = typeof s === 'number' ? s : Number(String(s).replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+  const cent = v => Math.round(nBR(v) * 100);
+  const vBR = n => n == null || n === '' ? '' : String(Math.round(n * 100) / 100).replace('.', ',');
+  const spkReceber = p => p.status === 'cancelado' ? 0 : (p.parcelas && p.parcelas.length ? p.parcelas.filter(x => !x.pago).reduce((s, x) => s + cent(x.valor), 0) / 100 : (p.status === 'orcamento' ? 0 : (p.total || 0)));
+
+  async function telaSacrapacks() {
+    const q = new URLSearchParams(location.search);
+    const cod = q.get('codigo') || '';
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'SACRAPACKS · pedidos'), h('p', { class: 'sub' }, 'Carregando…'));
+    const r = await api('pedido?empresa=sacrapacks');
+    if (!r.ok) return raiz.replaceChildren(faixaDemo(), h('h1', {}, 'SACRAPACKS · pedidos'), h('div', { class: 'msg erro' }, r.erro || 'Não consegui carregar.'));
+    if (cod || q.get('novo')) return spkFormulario(r, cod);
+    // Lista
+    let filtro = 'abertos';
+    const corpo = h('div');
+    function desenhar() {
+      const lista = r.pedidos.filter(p => filtro === 'todos' || (filtro === 'abertos' ? !['entregue', 'cancelado'].includes(p.status) || spkReceber(p) > 0 : p.status === filtro))
+        .sort((a, b) => String(b.codigo).localeCompare(String(a.codigo)));
+      const validos = r.pedidos.filter(p => !['cancelado', 'orcamento'].includes(p.status));
+      const vendido = validos.reduce((s, p) => s + cent(p.total), 0) / 100;
+      const receber = r.pedidos.reduce((s, p) => s + cent(spkReceber(p)), 0) / 100;
+      const orc = r.pedidos.filter(p => p.status === 'orcamento').reduce((s, p) => s + cent(p.total), 0) / 100;
+      corpo.replaceChildren(
+        h('div', { class: 'spk-resumo' }, h('div', {}, h('small', {}, 'Vendido'), h('b', {}, reais(vendido))),
+          h('div', { class: receber > 0 ? 'alerta' : '' }, h('small', {}, 'A receber'), h('b', {}, reais(receber))),
+          h('div', {}, h('small', {}, 'Em orçamento'), h('b', {}, reais(orc)))),
+        campo('Mostrar', escolha([['abertos', 'Em aberto'], ['todos', 'Todos'], ...SPK_STATUS], () => filtro, x => { filtro = x || 'abertos'; desenhar(); })),
+        lista.length ? h('div', { class: 'spk-lista' }, lista.map(p => {
+          const falta = spkReceber(p);
+          const prox = (p.parcelas || []).filter(x => !x.pago).sort((a, b) => String(a.data).localeCompare(String(b.data)))[0];
+          return h('a', { class: 'spk-card', href: '?codigo=' + encodeURIComponent(p.codigo) },
+            h('div', { class: 'spk-topo' }, h('b', {}, p.codigo), h('span', { class: 'etq ' + (p.status === 'cancelado' ? 'bloqueado' : p.status === 'entregue' ? 'ativo' : 'provisoria') }, rot(SPK_STATUS, p.status))),
+            h('div', {}, (p.nomeCliente || p.cliente || '—') + (p.cidade ? ' · ' + p.cidade : '')),
+            h('small', {}, (p.itens || []).map(i => String(i.qtd).replace('.', ',') + ' ' + rot(SPK_UNID, i.unidade).toLowerCase() + ' · ' + rot(SPK_PRODUTOS, i.produto) + (i.gravado ? ' (gravado)' : '')).join(' + ')),
+            h('div', { class: 'spk-valores' }, h('span', {}, 'Total ' + reais(p.total)), p.entrega ? h('span', {}, 'Entrega ' + dataBR(p.entrega)) : '',
+              falta > 0 ? h('span', { class: 'saida' }, 'Falta ' + reais(falta) + (prox && prox.data ? ' · próxima ' + dataBR(prox.data) : '')) : p.status !== 'orcamento' && p.status !== 'cancelado' ? h('span', { class: 'entrada' }, 'Pago') : ''));
+        })) : h('p', { class: 'sub' }, 'Nenhum pedido aqui.'));
+    }
+    raiz.replaceChildren(faixaDemo(), h('h1', {}, 'SACRAPACKS · pedidos'),
+      h('p', { class: 'sub' }, 'Growlers, copos, tampas e kegs. Separado da Chopp BH: clientes numa planilha só da SACRAPACKS, números numa pasta própria.'),
+      r.erroClientes ? h('div', { class: 'msg erro' }, r.erroClientes) : '',
+      h('a', { class: 'btn principal', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:14px', href: '?novo=1' }, '➕ Novo pedido SACRAPACKS'),
+      corpo);
+    desenhar();
+  }
+
+  function spkFormulario(r, cod) {
+    const clientes = r.clientes || [];
+    const atual = cod ? r.pedidos.find(p => p.codigo === cod) : null;
+    if (cod && !atual) return raiz.replaceChildren(faixaDemo(), h('h1', {}, cod), h('div', { class: 'msg erro' }, 'Pedido não encontrado.'), h('a', { href: '/interno/sacrapacks/' }, '← Voltar'));
+    const CHAVE = chaveRasc('spk', cod || 'novo');
+    const cliVazio = { codigo: '', nome: '', contato: '', telefone: '', email: '', documento: '', endereco: '', bairro: '', cidade: '', obs: '', alterado: false };
+    const itemVazio = () => ({ produto: 'growler-ambar', gravado: false, qtd: '', unidade: 'fardo', preco: '', descricao: '' });
+    let v = { cliente: { ...cliVazio }, itens: [itemVazio()], status: 'orcamento', entrega: '', cidade: '', bairro: '', frete: '', desconto: '', parcelas: [], formaPagamento: null, nota: null, obs: '' };
+    if (atual) {
+      const c = clientes.find(x => x.codigo === atual.cliente) || { codigo: atual.cliente || '' };
+      v = { cliente: { ...cliVazio, ...c, alterado: false }, itens: (atual.itens || []).map(i => ({ ...i, qtd: vBR(i.qtd), preco: vBR(i.preco) })),
+        status: atual.status, entrega: atual.entrega || '', cidade: atual.cidade || '', bairro: atual.bairro || '', frete: vBR(atual.frete || ''), desconto: vBR(atual.desconto || ''),
+        parcelas: (atual.parcelas || []).map(x => ({ data: x.data || '', valor: vBR(x.valor), pago: !!x.pago })), formaPagamento: atual.formaPagamento || null,
+        nota: atual.nota === true ? 'sim' : atual.nota === false ? 'nao' : null, obs: atual.obs || '' };
+      if (!v.itens.length) v.itens = [itemVazio()];
+    }
+    const rasc = lerLS(CHAVE);
+    if (rasc && rasc.v) v = rasc.v;
+    const msgTopo = h('div'), form = h('div');
+    let tR; const mudou = () => { clearTimeout(tR); tR = setTimeout(() => gravarLS(CHAVE, { em: Date.now(), v }), 500); };
+    const totalCent = () => Math.max(v.itens.reduce((s, i) => s + Math.round(nBR(i.qtd) * nBR(i.preco) * 100), 0) + cent(v.frete) - cent(v.desconto), 0);
+    const somaParc = () => v.parcelas.reduce((s, x) => s + cent(x.valor), 0);
+    const totalEl = h('b'), parcEl = h('div', { class: 'ajuda' });
+    function atualizarTotais() {
+      totalEl.textContent = reais(totalCent() / 100);
+      const d = somaParc() - totalCent();
+      parcEl.textContent = !v.parcelas.length ? 'Sem parcelas: o total fica todo a receber depois de confirmado.' : d === 0 ? '✅ As parcelas fecham com o total.' : '⚠️ As parcelas somam ' + reais(somaParc() / 100) + (d > 0 ? ' (sobram ' : ' (faltam ') + reais(Math.abs(d) / 100) + ').';
+      parcEl.className = 'ajuda' + (v.parcelas.length && d !== 0 ? ' alerta' : '');
+    }
+    function desenhar() {
+      const cli = v.cliente;
+      const setCli = k => x => { cli[k] = x; if (cli.codigo) cli.alterado = true; mudou(); };
+      const busca = h('input', { type: 'text', placeholder: 'Buscar empresa, contato ou telefone…', autocomplete: 'off' });
+      const achados = h('div', { class: 'achados' });
+      busca.addEventListener('input', () => {
+        const t = busca.value.trim().toLowerCase(), d = soDig(t);
+        const lista = t.length < 2 ? [] : clientes.filter(c => (c.nome + ' ' + (c.contato || '')).toLowerCase().includes(t) || (d.length >= 4 && soDig(c.telefone).includes(d)) || c.codigo.toLowerCase() === t).slice(0, 6);
+        achados.replaceChildren(...lista.map(c => h('button', { type: 'button', class: 'achado', onclick: () => { v.cliente = { ...cliVazio, ...c, alterado: false }; if (!v.cidade) v.cidade = c.cidade || ''; if (!v.bairro) v.bairro = c.bairro || ''; mudou(); desenhar(); } },
+          h('b', {}, c.nome), h('small', {}, [c.codigo, c.contato, c.telefone, c.cidade].filter(Boolean).join(' · ')))));
+      });
+      const bCli = h('div', { class: 'bloco' }, h('h2', {}, '1. Cliente'),
+        r.erroClientes ? h('div', { class: 'msg erro' }, r.erroClientes) : '',
+        h('div', { class: 'campo' }, busca, achados),
+        h('p', { class: 'sub', style: 'margin:0 0 10px' }, cli.codigo ? ['Cliente: ', h('b', {}, cli.codigo), cli.alterado ? ' · as mudanças vão para a planilha' : '', ' · ',
+          h('button', { type: 'button', class: 'link', onclick: () => { v.cliente = { ...cliVazio }; mudou(); desenhar(); } }, 'trocar por cliente novo')] : 'Cliente novo: o código SPK-C sai ao salvar.'),
+        campo('Empresa ou nome', entrada(() => cli.nome, setCli('nome'), { autocomplete: 'off' })),
+        campo('Pessoa de contato', entrada(() => cli.contato, setCli('contato'))),
+        campo('Telefone / WhatsApp', entrada(() => cli.telefone, setCli('telefone'), { inputmode: 'tel' })),
+        campo('E-mail', entrada(() => cli.email, setCli('email'), { inputmode: 'email' })),
+        campo('CNPJ ou CPF', entrada(() => cli.documento, setCli('documento'), { inputmode: 'numeric' }), 'Só se for emitir nota.'),
+        campo('Endereço', entrada(() => cli.endereco, setCli('endereco'))),
+        campo('Bairro', entrada(() => cli.bairro, setCli('bairro'))),
+        campo('Cidade', entrada(() => cli.cidade, setCli('cidade'))),
+        h('p', { class: 'ajuda' }, '🔒 Dados do cliente vão só para a planilha "Clientes SACRAPACKS" do Drive. Nunca para o GitHub.'));
+      const bItens = h('div', { class: 'bloco' }, h('h2', {}, '2. Itens'),
+        ...v.itens.map((it, n) => {
+          const sub = h('b', {}, reais(nBR(it.qtd) * nBR(it.preco)));
+          const recalc = () => { sub.textContent = reais(nBR(it.qtd) * nBR(it.preco)); atualizarTotais(); };
+          return h('div', { class: 'spk-item' }, h('div', { class: 'spk-topo' }, h('b', {}, 'Item ' + (n + 1)),
+            v.itens.length > 1 ? h('button', { type: 'button', class: 'link', onclick: () => { v.itens.splice(n, 1); mudou(); desenhar(); } }, 'remover') : ''),
+            campo('Produto', escolha(SPK_PRODUTOS, () => it.produto, x => { it.produto = x || 'outro'; mudou(); })),
+            campo('Liso ou gravado?', escolha([[false, 'Liso (sem logo)'], [true, 'Gravado (com logo)']], () => it.gravado, x => { it.gravado = !!x; mudou(); })),
+            campo('Unidade', escolha(SPK_UNID, () => it.unidade, x => { it.unidade = x || 'un'; mudou(); })),
+            h('div', { class: 'spk-duas' }, campo('Quantidade', entrada(() => it.qtd, x => { it.qtd = x; mudou(); recalc(); }, { inputmode: 'decimal' })),
+              campo('Preço da unidade (R$)', entrada(() => it.preco, x => { it.preco = x; mudou(); recalc(); }, { inputmode: 'decimal', placeholder: '0,00' }))),
+            campo('Detalhe (opcional)', entrada(() => it.descricao, x => { it.descricao = x; mudou(); }, { placeholder: 'Ex.: copo 400 ml, logo 1 cor' })),
+            h('p', { class: 'sub', style: 'margin:0' }, 'Subtotal: ', sub));
+        }),
+        h('button', { type: 'button', class: 'btn secundario', onclick: () => { v.itens.push(itemVazio()); mudou(); desenhar(); } }, '+ Outro item'));
+      const bEnt = h('div', { class: 'bloco' }, h('h2', {}, '3. Entrega'),
+        campo('Data da entrega', campoData(v.entrega, x => { v.entrega = x; mudou(); }), 'Pode deixar em branco se ainda não sabe.'),
+        campo('Cidade da entrega', entrada(() => v.cidade, x => { v.cidade = x; mudou(); })),
+        campo('Bairro da entrega', entrada(() => v.bairro, x => { v.bairro = x; mudou(); })),
+        campo('Frete (R$)', entrada(() => v.frete, x => { v.frete = x; mudou(); atualizarTotais(); }, { inputmode: 'decimal', placeholder: '0,00' })));
+      const bPag = h('div', { class: 'bloco' }, h('h2', {}, '4. Pagamento'),
+        campo('Desconto (R$)', entrada(() => v.desconto, x => { v.desconto = x; mudou(); atualizarTotais(); }, { inputmode: 'decimal', placeholder: '0,00' }), 'Ex.: 5% na 1ª compra no Pix.'),
+        h('p', { class: 'spk-total' }, 'Total do pedido: ', totalEl),
+        campo('Forma de pagamento', escolha(SPK_FORMAS, () => v.formaPagamento, x => { v.formaPagamento = x; mudou(); }, { desmarcar: true })),
+        h('div', { class: 'campo' }, h('span', { class: 'rot' }, 'Parcelas'),
+          ...v.parcelas.map((x, n) => h('div', { class: 'spk-parc' },
+            h('div', { class: 'spk-topo' }, h('b', {}, (n + 1) + 'ª parcela'), h('button', { type: 'button', class: 'link', onclick: () => { v.parcelas.splice(n, 1); mudou(); desenhar(); } }, 'remover')),
+            campo('Data', campoData(x.data, d => { x.data = d; mudou(); })),
+            campo('Valor (R$)', entrada(() => x.valor, d => { x.valor = d; mudou(); atualizarTotais(); }, { inputmode: 'decimal' })),
+            escolha([[true, '✅ Paga'], [false, 'A receber']], () => x.pago, d => { x.pago = !!d; mudou(); }))),
+          h('div', { class: 'linha-botoes' },
+            h('button', { type: 'button', class: 'btn secundario', onclick: () => { v.parcelas.push({ data: '', valor: '', pago: false }); mudou(); desenhar(); } }, '+ Parcela'),
+            h('button', { type: 'button', class: 'btn secundario', onclick: () => {
+              const n = Math.max(v.parcelas.length, 1), t = totalCent(), base = Math.floor(t / n);
+              if (!v.parcelas.length) v.parcelas.push({ data: v.entrega || '', valor: '', pago: false });
+              v.parcelas.forEach((x, k) => { x.valor = vBR((k === n - 1 ? t - base * (n - 1) : base) / 100); });
+              mudou(); desenhar();
+            } }, 'Dividir o total igual')),
+          parcEl),
+        campo('Nota fiscal?', escolha([['sim', 'Sim'], ['nao', 'Não']], () => v.nota, x => { v.nota = x; mudou(); }, { desmarcar: true })));
+      const bSit = h('div', { class: 'bloco' }, h('h2', {}, '5. Situação e observações'),
+        campo('Situação', escolha(SPK_STATUS, () => v.status, x => { v.status = x || 'orcamento'; mudou(); })),
+        campo('Observações', entrada(() => v.obs, x => { v.obs = x; mudou(); }, { multi: true })));
+      form.replaceChildren(bCli, bItens, bEnt, bPag, bSit,
+        atual && atual.historico ? h('details', { class: 'bloco' }, h('summary', {}, 'Histórico deste pedido'), h('ul', { class: 'hist' }, atual.historico.map(x => h('li', {}, dataHora(x.em) + ' · ' + x.por + ' · ' + x.acao)))) : '');
+      atualizarTotais();
+    }
+    async function salvar() {
+      const c = v.cliente;
+      if (!c.codigo && !c.nome.trim()) return aviso(msgTopo, 'Falta o cliente: busque um cadastrado ou escreva o nome da empresa.');
+      if (!v.itens.some(i => nBR(i.qtd) > 0)) return aviso(msgTopo, 'Coloque pelo menos um item com quantidade.');
+      if (v.parcelas.length && somaParc() !== totalCent()) return aviso(msgTopo, 'As parcelas não fecham com o total. Use "Dividir o total igual" ou ajuste os valores.');
+      const corpo = { pedido: { codigo: cod || undefined, itens: v.itens.map(i => ({ ...i, qtd: nBR(i.qtd), preco: nBR(i.preco) })), status: v.status, entrega: v.entrega,
+        cidade: v.cidade || c.cidade, bairro: v.bairro || c.bairro, frete: nBR(v.frete), desconto: nBR(v.desconto),
+        parcelas: v.parcelas.map(x => ({ data: x.data, valor: nBR(x.valor), pago: x.pago })), formaPagamento: v.formaPagamento, nota: v.nota, obs: v.obs }, cliente: { ...c } };
+      const resumo = [(c.nome || c.codigo) + (c.cidade ? ' · ' + c.cidade : ''),
+        v.itens.filter(i => nBR(i.qtd) > 0).map(i => i.qtd + ' ' + rot(SPK_UNID, i.unidade).toLowerCase() + ' · ' + rot(SPK_PRODUTOS, i.produto) + (i.gravado ? ' (gravado)' : '')).join(' + '),
+        'Total ' + reais(totalCent() / 100) + (v.parcelas.length ? ' em ' + v.parcelas.length + ' parcela(s)' : ''), 'Situação: ' + rot(SPK_STATUS, v.status)];
+      const caixa = h('div', { class: 'aviso-app' }, h('div', { class: 'aviso-app-cx' }, h('b', {}, cod ? 'Salvar as mudanças do ' + cod + '?' : 'Salvar o pedido SACRAPACKS?'),
+        h('ul', { class: 'resumo' }, resumo.map(x => h('li', {}, x))),
+        h('button', { class: 'btn principal', onclick: async e => {
+          e.target.disabled = true; e.target.textContent = 'Salvando…';
+          const rr = await api('pedido?empresa=sacrapacks', corpo);
+          caixa.remove();
+          if (!rr.ok) return aviso(msgTopo, rr.erro || 'Não consegui salvar. Tente de novo.');
+          try { localStorage.removeItem(CHAVE); } catch {}
+          raiz.replaceChildren(faixaDemo(), h('h1', {}, cod ? 'Pedido salvo' : 'Pedido criado'),
+            h('div', { class: 'msg ok' }, (cod ? rr.codigo + ' atualizado.' : 'Pedido ' + rr.codigo + ' criado para o cliente ' + rr.cliente + '.') + (rr.demo ? ' (demonstração: nada foi gravado)' : '')),
+            h('div', { class: 'cartoes' }, h('a', { href: '/interno/sacrapacks/' }, h('b', {}, 'Ver os pedidos'), h('span', {}, 'Lista da SACRAPACKS')),
+              h('a', { href: '/interno/sacrapacks/?novo=1' }, h('b', {}, '+ Cadastrar outro'), h('span', {}, 'Pedido em branco')),
+              h('a', { href: '/interno/sacrapacks/?codigo=' + encodeURIComponent(rr.codigo) }, h('b', {}, '✏️ Abrir ' + rr.codigo), h('span', {}, 'Conferir ou mudar'))));
+          scrollTo(0, 0);
+        } }, 'Sim, salvar'),
+        h('button', { class: 'btn secundario', onclick: () => caixa.remove() }, 'Voltar e conferir')));
+      document.body.append(caixa);
+    }
+    raiz.replaceChildren(faixaDemo(), h('a', { href: '/interno/sacrapacks/', class: 'voltar' }, '← Pedidos SACRAPACKS'), h('h1', {}, cod ? 'Editar ' + cod : 'Novo pedido SACRAPACKS'),
+      msgTopo, rasc && rasc.v ? h('div', { class: 'msg ok' }, 'Continuando o rascunho das ' + horaBR(rasc.em) + '. ', h('button', { type: 'button', class: 'link', onclick: () => { try { localStorage.removeItem(CHAVE); } catch {} location.reload(); } }, 'Começar do zero')) : '',
+      form, h('div', { class: 'enviar-fixo' }, h('button', { class: 'btn principal', onclick: salvar }, cod ? '💾 Salvar mudanças' : '💾 Salvar pedido')));
+    desenhar();
+  }
+
   // ---------- Aviso "instalar o app" (diretor, 10/12) ----------
   let pedidoInstalar = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; avisoInstalar(); });
@@ -1623,7 +1820,7 @@
   }
 
   // ---------- Início ----------
-  const AREA_PAGINA = { inicio: '*', tutorial: '*', rota: 'delivery', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'inventario', 'pedido-editar': 'pedidos', relatorios: 'relatorios', financeiro: 'financeiro', acessos: 'admin' };
+  const AREA_PAGINA = { inicio: '*', tutorial: '*', rota: 'delivery', pedidos: 'delivery', entrega: 'delivery', recolha: 'delivery', 'estoque-semanal': 'delivery', 'menu-beertruck': 'beertruck', caixa: 'beertruck', 'estoque-praca': 'beertruck', recibo: 'recibos', inventario: 'inventario', 'pedido-editar': 'pedidos', relatorios: 'relatorios', financeiro: 'financeiro', acessos: 'admin', sacrapacks: 'sacrapacks' };
   (async function iniciar() {
     const r = await api('eu');
     if (!r.ok) { cabecalho(); return telaLogin(r.demo); }
@@ -1644,6 +1841,7 @@
     if (pagina === 'relatorios') return telaRelatorios();
     if (pagina === 'financeiro') return telaFinanceiro();
     if (pagina === 'acessos') return telaAcessos();
+    if (pagina === 'sacrapacks') return telaSacrapacks();
     if (FICHAS[pagina]) return telaFicha(FICHAS[pagina]);
   })();
 })();
